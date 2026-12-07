@@ -7,7 +7,7 @@ import { CMD, PROTO_ERROR, encodeFrame, decodeFrame } from "./frame.js";
 import { encodeConfig, decodeConfig } from "./postcard.js";
 
 /** Wire-protocol version this editor speaks (firmware proto::PROTO_VERSION). */
-export const PROTO_VERSION = 1;
+export const PROTO_VERSION = 8;
 
 /** An ERROR reply from the device, or a protocol-level mismatch. */
 export class ProtocolError extends Error {
@@ -42,6 +42,15 @@ export class CdcLink {
   /** Prompt for the port and open it (does NOT handshake — call hello() next). */
   async connect() {
     await this.serial.requestAndOpen();
+  }
+
+  /** Open a previously granted port without prompting. */
+  async connectPort(port) {
+    await this.serial.openPort(port);
+  }
+
+  static knownPorts() {
+    return CdcSerial.knownPorts();
   }
 
   async disconnect() {
@@ -94,11 +103,9 @@ export class CdcLink {
     if (reply.cmd !== CMD.GET_CONFIG) {
       throw new ProtocolError(`unexpected GET reply (cmd 0x${reply.cmd.toString(16)})`);
     }
-    const { config, consumed } = decodeConfig(reply.payload);
-    if (consumed !== reply.payload.length) {
-      throw new ProtocolError("GET reply had trailing bytes (codec out of sync?)");
-    }
-    return config;
+    // decodeConfig rejects truncated or trailing bytes, so a codec that has
+    // drifted from the firmware fails loudly here instead of mis-reading.
+    return decodeConfig(reply.payload);
   }
 
   /**

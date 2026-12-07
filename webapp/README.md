@@ -1,7 +1,12 @@
-# MIDI Captain Preset Builder · webapp
+# MIDI Captain webapp
 
-Static, zero-dependency, dark-mode-only web editor for Paint Audio MIDI
-Captain preset files. Lives entirely in `index.html` + `style.css` + `app.js`.
+Two static, zero-dependency editors:
+
+- `index.html`: live editor for the Remedy firmware over USB. See
+  [LIVE_SYNC.md](LIVE_SYNC.md).
+- `oem.html`: preset file builder for the stock Paint Audio firmware. The rest
+  of this README covers that one. It lives in `oem.html` + `style.css` +
+  `app.js`.
 
 ## Run locally
 
@@ -15,7 +20,7 @@ python -m http.server 5173 --directory webapp
 npx --yes serve webapp -l 5173
 ```
 
-Then open <http://localhost:5173/>.
+Then open <http://localhost:5173/oem.html>.
 
 ## Deploy
 
@@ -55,7 +60,7 @@ Netlify, or any static host. No build step.
 
 ```
 webapp/
-├── index.html        ~9 KB  -- semantic HTML, no inline JS
+├── oem.html          ~9 KB  -- semantic HTML, no inline JS
 ├── style.css        ~14 KB  -- dark theme, grid layout
 ├── app.js           ~55 KB  -- state, serializers, parser, zip writer, Web MIDI, i18n
 └── README.md
@@ -84,12 +89,8 @@ CC / PC / SysEx mappings cited inline in the reference panel:
 - [REAPER MIDI mapping how-to](https://harmonicbuzz.com/mapping-a-midi-controller-to-reapers-transport-controls/)
 - [Paint Audio (manufacturer)](https://www.pantheraudio.com/)
 
-## Live device sync (Rust/Embassy firmware) — `live.html`
+## Live device sync (Remedy firmware)
 
-The "Real-time device sync" limitation above applies to the **OEM** firmware.
-The Rust/Embassy firmware adds a USB-CDC config-sync link, so a new editor —
-[`live.html`](live.html) — talks to the device over **Web Serial**: connect,
-read the running config, edit it, and push it back (the device persists to flash
-and hot-reloads, no reboot). It's a separate model from the OEM preset files, so
-it's a separate editor (tabs: Live Device | OEM Files). See
-[`LIVE_SYNC.md`](LIVE_SYNC.md) for architecture, wire protocol, and how to run.
+The "real-time device sync" limitation above applies to the stock firmware. For
+a pedal running the Remedy firmware, `index.html` edits the config live over
+USB. See [LIVE_SYNC.md](LIVE_SYNC.md).

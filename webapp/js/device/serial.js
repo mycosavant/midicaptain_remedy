@@ -36,6 +36,16 @@ export class CdcSerial {
     await this.openPort(port, baudRate);
   }
 
+  /** Ports this origin was already granted that match the device (no prompt). */
+  static async knownPorts(filters = DEVICE_FILTERS) {
+    if (!CdcSerial.isSupported()) return [];
+    const ports = await navigator.serial.getPorts();
+    return ports.filter((p) => {
+      const i = p.getInfo();
+      return filters.some((f) => f.usbVendorId === i.usbVendorId && f.usbProductId === i.usbProductId);
+    });
+  }
+
   /** Open a port object (e.g. one returned by navigator.serial.getPorts()). */
   async openPort(port, baudRate = 115200) {
     await port.open({ baudRate });
@@ -59,6 +69,13 @@ export class CdcSerial {
     } catch {
       // read errored (device unplugged / port closed) — fall through to cleanup
     } finally {
+      // Release the lock so port.close() can succeed; a still-locked readable
+      // makes close() reject and leaves the port open for the next connect.
+      try {
+        this._reader?.releaseLock();
+      } catch {
+        /* already released */
+      }
       this._teardown();
     }
   }
@@ -127,25 +144,25 @@ export class CdcSerial {
       clearTimeout(w.timer);
       w.reject(new Error("port closed"));
     }
-    if (wasOpen && typeof this.onClose === "function") this.onClose();
+    // Only report an *unexpected* loss; an intentional close() is not news.
+    if (wasOpen && !this._closing && typeof this.onClose === "function") this.onClose();
   }
 
   async close() {
-    const port = this.port;
+    // Capture handles first: cancelling the reader ends the read loop, whose
+    // teardown nulls these fields while we still need them.
+    const { port, _reader: reader, _writer: writer, _readTask: task } = this;
+    this._closing = true;
+    await reader?.cancel().catch(() => {});
+    await task?.catch(() => {});
+    await writer?.close().catch(() => {});
     try {
-      if (this._reader) await this._reader.cancel().catch(() => {});
-      if (this._writer) {
-        await this._writer.close().catch(() => {});
-        this._writer.releaseLock?.();
-      }
-    } finally {
-      if (this._readTask) await this._readTask.catch(() => {});
-      try {
-        if (port) await port.close();
-      } catch {
-        /* already closing */
-      }
-      this._teardown();
+      writer?.releaseLock();
+    } catch {
+      /* already released */
     }
+    await port?.close().catch(() => {});
+    this._teardown();
+    this._closing = false;
   }
 }
