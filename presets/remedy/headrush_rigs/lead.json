@@ -1,0 +1,14 @@
+{
+  "name": "Remedy Lead",
+  "note": "High-gain lead with delay. Slots: 1 gate, 2 comp, 3 drive, 4 amp, 5 cab, 6 chorus, 7 delay, 8 reverb.",
+  "blocks": [
+    {"block": "Gate", "set": {"Threshold": -50}},
+    {"block": "Gray Comp", "on": false, "set": {"Sustain": 40, "Level": 60}},
+    {"block": "Greener", "on": true, "set": {"Drive": 0, "Tone": 60, "Level": 80}},
+    {"block": "Amp", "set": {"Type": "82 Lead 800 100W", "GainA": 65, "Bass": 45, "Mid": 65, "Treble": 55, "Master": 50}},
+    {"block": "Cab", "set": {"CabType": "4x12 Classic 30W", "MicType": "Dyn 57"}},
+    {"block": "Chorus", "on": false, "set": {"Mix": 30}},
+    {"block": "Dyn Delay", "on": true, "set": {"Sync": true, "Delay": "1/4", "Feedback": 30, "Mix": 22}},
+    {"block": "Eleven Reverb", "on": true, "set": {"Mix": 20}}
+  ]
+}
