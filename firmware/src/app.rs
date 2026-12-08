@@ -1130,9 +1130,9 @@ impl Router {
     ///
     /// `Get` returns a clone of the live config for the CDC task to serialize.
     /// `Set` (already validated by the CDC task) is persisted to flash and then
-    /// hot-reloaded: adopt the new config and repaint from a clean slate —
-    /// performance mode, page 0, toggles cleared — exactly as a fresh boot into
-    /// it would. Replies `Ok`, or an error code the CDC task relays as `ERROR`.
+    /// hot-reloaded in performance mode on the *current* page (clamped), keeping
+    /// the per-button state the edit left valid — see [`carry_over_page_state`].
+    /// Replies `Ok`, or an error code the CDC task relays as `ERROR`.
     async fn on_config_req(&mut self, req: ConfigReq) -> ConfigResp {
         match req {
             ConfigReq::Get => ConfigResp::Config(self.config.clone()),
@@ -1151,14 +1151,32 @@ impl Router {
                     warn!("router: config store failed");
                     return ConfigResp::Err(proto::ProtoError::StoreFailed);
                 }
+                // The webapp's live mode pushes a config on nearly every edit, so
+                // a push must not yank the player off the page being edited:
+                // stay on the current page (clamped) and keep whatever per-button
+                // state the edit didn't invalidate. CC toggles are keyed by CC
+                // number and survive any edit; a radio selection or cycle position
+                // survives only if that button's binding is unchanged.
+                let page = self.page.min(cfg.page_count() - 1);
+                let (group_sel, cycle_active) = if page == self.page {
+                    carry_over_page_state(
+                        self.config.page(page),
+                        &self.config,
+                        cfg.page(page),
+                        &cfg,
+                        &self.group_sel,
+                        &self.cycle_active,
+                    )
+                } else {
+                    ([None; config::MAX_GROUPS], [None; config::PAGE_BUTTONS])
+                };
                 self.config = cfg;
                 self.device_backed = self.config.uses_katana_sysex();
                 self.sync_thru();
                 self.mode = Mode::Performance;
-                self.page = 0;
-                self.toggles = [false; 128];
-                self.group_sel = [None; config::MAX_GROUPS];
-                self.cycle_active = [None; config::PAGE_BUTTONS];
+                self.page = page;
+                self.group_sel = group_sel;
+                self.cycle_active = cycle_active;
                 // Keep the device-confirmed cache and re-apply it: the amp's real
                 // state still holds across a config swap, so device-backed buttons
                 // the new config defines reflect it immediately (parity with a
@@ -1170,6 +1188,48 @@ impl Router {
             }
         }
     }
+}
+
+/// Per-button state to keep across a config hot-reload that stays on the same
+/// page. A radio selection survives if the selected button is still in that
+/// group; a cycle position survives if the button's `on_press` and the cycle it
+/// points at are both unchanged (and the position is still in range). Anything
+/// else resets, so an edit can never leave state pointing at a binding that no
+/// longer exists.
+fn carry_over_page_state(
+    old_page: &config::OwnedPage,
+    old_cfg: &config::RuntimeConfig,
+    new_page: &config::OwnedPage,
+    new_cfg: &config::RuntimeConfig,
+    group_sel: &[Option<u8>; config::MAX_GROUPS],
+    cycle_active: &[Option<u8>; config::PAGE_BUTTONS],
+) -> ([Option<u8>; config::MAX_GROUPS], [Option<u8>; config::PAGE_BUTTONS]) {
+    let mut groups = [None; config::MAX_GROUPS];
+    for (slot, sel) in group_sel.iter().enumerate() {
+        if let Some(bi) = *sel {
+            let still_member = new_page
+                .buttons
+                .get(bi as usize)
+                .is_some_and(|b| group_slot(b.group) == Some(slot));
+            if still_member {
+                groups[slot] = Some(bi);
+            }
+        }
+    }
+
+    let mut cycles = [None; config::PAGE_BUTTONS];
+    for (bi, pos) in cycle_active.iter().enumerate() {
+        let (Some(pos), Action::Cycle(idx)) = (*pos, new_page.buttons[bi].on_press) else {
+            continue;
+        };
+        let unchanged = old_page.buttons[bi].on_press == Action::Cycle(idx)
+            && old_cfg.cycle(idx) == new_cfg.cycle(idx);
+        let in_range = new_cfg.cycle(idx).is_some_and(|c| (pos as usize) < c.steps.len());
+        if unchanged && in_range {
+            cycles[bi] = Some(pos);
+        }
+    }
+    (groups, cycles)
 }
 
 /// Map a 1-based config group id to its [`Router::group_sel`] slot, or `None`

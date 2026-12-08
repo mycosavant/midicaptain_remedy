@@ -436,8 +436,7 @@ pub async fn usb_in_loop<'d, D: Driver<'d>>(
         loop {
             match usb_rx.read_packet(&mut buf).await {
                 Ok(n) => {
-                    for chunk in buf[..n].chunks_exact(4) {
-                        let packet = [chunk[0], chunk[1], chunk[2], chunk[3]];
+                    for &packet in buf[..n].as_chunks::<4>().0 {
                         match packet[0] & 0x0F {
                             0x4..=0x7 => {
                                 if let Some(msg) = reasm.push_packet(&packet) {

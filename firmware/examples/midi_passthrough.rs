@@ -238,7 +238,7 @@ async fn din_writer(mut tx: BufferedUartTx) -> ! {
 /// 1–3 MIDI bytes (zero-padded). The CIN tells us how many bytes are
 /// significant; we infer the same from the status byte for the PoC.
 async fn decode_usb_midi(data: &[u8]) {
-    for packet in data.chunks_exact(4) {
+    for packet in data.as_chunks::<4>().0 {
         let cin = packet[0] & 0x0F;
         let len = match cin {
             0x5 | 0xF      => 1, // single byte
