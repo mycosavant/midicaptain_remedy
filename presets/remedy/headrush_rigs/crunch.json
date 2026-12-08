@@ -1,0 +1,14 @@
+{
+  "name": "Remedy Crunch",
+  "note": "Plexi crunch; switch on slot 3 for a lead boost. Slots: 1 gate, 2 comp, 3 drive, 4 amp, 5 cab, 6 chorus, 7 delay, 8 reverb.",
+  "blocks": [
+    {"block": "Gate", "set": {"Threshold": -55}},
+    {"block": "Gray Comp", "on": false, "set": {"Sustain": 40, "Level": 60}},
+    {"block": "Greener", "on": false, "set": {"Drive": 10, "Tone": 55, "Level": 75}},
+    {"block": "Amp", "set": {"Type": "68 Plexiglas 50W", "GainA": 60, "Bass": 50, "Mid": 60, "Treble": 55, "Master": 50}},
+    {"block": "Cab", "set": {"CabType": "4x12 Green 25W", "MicType": "Dyn 57"}},
+    {"block": "Chorus", "on": false, "set": {"Mix": 35}},
+    {"block": "Dyn Delay", "on": false, "set": {"Sync": true, "Delay": "1/4", "Feedback": 25, "Mix": 18}},
+    {"block": "Eleven Reverb", "on": true, "set": {"Mix": 18}}
+  ]
+}

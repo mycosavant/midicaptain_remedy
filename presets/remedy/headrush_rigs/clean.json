@@ -1,0 +1,14 @@
+{
+  "name": "Remedy Clean",
+  "note": "Black-panel clean with spring reverb. Slots: 1 gate, 2 comp, 3 drive, 4 amp, 5 cab, 6 chorus, 7 delay, 8 reverb.",
+  "blocks": [
+    {"block": "Gate", "set": {"Threshold": -60}},
+    {"block": "Gray Comp", "on": true, "set": {"Sustain": 40, "Level": 60}},
+    {"block": "Greener", "on": false, "set": {"Drive": 25, "Tone": 55, "Level": 60}},
+    {"block": "Amp", "set": {"Type": "65 Black SR", "GainA": 30, "Bass": 45, "Mid": 50, "Treble": 60, "Master": 50}},
+    {"block": "Cab", "set": {"CabType": "4x10 Black SR", "MicType": "Dyn 57"}},
+    {"block": "Chorus", "on": false, "set": {"Mix": 40}},
+    {"block": "Dyn Delay", "on": false, "set": {"Sync": true, "Delay": "3/8", "Feedback": 25, "Mix": 20}},
+    {"block": "Spring Reverb", "on": true, "set": {"Mix": 25}}
+  ]
+}

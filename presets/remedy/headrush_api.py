@@ -1,0 +1,144 @@
+"""A small client for the HeadRush Core's web API (the one its web editor uses).
+
+Global Settings > HeadRush Remote must be on. No authentication; everything is
+JSON over HTTP on the local network.
+
+    GET  /api/v1/object-properties<path>          property values
+    PUT  /api/v1/object-properties<path>          set properties (JSON object)
+    GET  /api/v1/object-meta<path>                property schema
+    POST /api/v1/object-method<path>/<method>     {"arguments": [...]}
+"""
+
+import json
+import time
+import urllib.error
+import urllib.request
+
+RIGS = "/Evil/API/Rigs"
+SAVE_DIALOG = "/Evil/API/RigSaveDialog"
+BLOCKS = "/Evil/API/Blocks"
+CHAIN = "/Evil/Engine/Patch/Chain"
+PATCH = "/Evil/Engine/Patch"
+SLOTS = 14
+
+
+class Core:
+    def __init__(self, host):
+        self.base = f"http://{host}/api/v1"
+
+    def _req(self, method, path, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.base + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            raw = r.read()
+        return json.loads(raw) if raw else None
+
+    def get(self, obj):
+        return self._req("GET", f"/object-properties{obj}")
+
+    def put(self, obj, props):
+        self._req("PUT", f"/object-properties{obj}", props)
+
+    def meta(self, obj):
+        """The schema of an object's properties, or None if it doesn't exist."""
+        try:
+            return self._req("GET", f"/object-meta{obj}")["properties"]
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
+
+    def call(self, obj, method, *args):
+        return self._req("POST", f"/object-method{obj}/{method}", {"arguments": list(args)})["methodReturnValue"]
+
+
+def wait(pred, what, tries=60):
+    """Poll until pred() is true: the Core does most things asynchronously."""
+    for _ in range(tries):
+        if pred():
+            return
+        time.sleep(0.1)
+    raise SystemExit(f"Timed out waiting for the Core to {what}.")
+
+
+def rig_index(core):
+    v = core.get(RIGS)
+    return {name: (rid, sr) for name, rid, sr in zip(v["RigNames"], v["RigIds"], v["RigSrIds"])}
+
+
+def load(core, name, discard=False):
+    """Load a rig by name. With discard, drop unsaved changes to the loaded rig
+    (the Core asks first, the same as its own screen does)."""
+    state = core.get(RIGS)
+    if state["loadedName"] == name and not state["dirty"]:
+        return  # the Core refuses to load the rig it's on
+    rid, sr = rig_index(core)[name]
+    if not core.call(RIGS, "loadRigConfirm", rid, sr):
+        raise SystemExit(f"The Core refused to load {name!r}.")
+    if discard:
+        time.sleep(0.3)
+        if core.get(SAVE_DIALOG).get("displayDialog"):
+            core.call(SAVE_DIALOG, "discard")
+    wait(lambda: core.get(RIGS)["loadedName"] == name, f"load {name!r}")
+
+
+def block_path(name):
+    """The object holding a block's settings: "Eleven Reverb" -> .../Eleven_Reverb."""
+    return f"{PATCH}/{name.replace(' ', '_')}"
+
+
+def module_types(core):
+    """Block names, indexed by the Core's module type number (0 = empty slot)."""
+    return [str(n) for n in core.get(BLOCKS)["ModuleTypes"]]
+
+
+def chain(core, types=None):
+    """The loaded rig's signal chain: a block name per slot, None if empty."""
+    types = types or module_types(core)
+    c = core.get(CHAIN)
+    out = [types[int(c[f"ModuleType{i}"])] for i in range(1, SLOTS + 1)]
+    return [None if n == types[0] else n for n in out]
+
+
+def serialize(core, block):
+    """A block's settings: {"data": {<kind>: {"children": {param: {"type": t,
+    <field>: value}}, ...}}}. <kind> is the block without its instance
+    number ("Gate 2" serializes as "Gate"). Hand it back to deserialize."""
+    return json.loads(core.call(BLOCKS, "serializeBlock", block, False))
+
+
+def params(blob):
+    """The {param: {"type": t, <field>: value}} inside a serialized block."""
+    (body,) = blob["data"].values()
+    return body["children"]
+
+
+def deserialize(core, block, blob):
+    core.call(BLOCKS, "deserializeBlock", block, False, json.dumps(blob))
+
+
+def kind(value):
+    return bool if isinstance(value, bool) else str if isinstance(value, str) else float
+
+
+def encode(value, current):
+    """`value` in serialized form, replacing the parameter's `current` entry.
+
+    Keeps the Core's own type tag when the value is the same kind as before
+    (files are tagged 8, other text 4). Re-tags when the kind changes: a delay
+    time is a number with Sync off and a note value ("1/4") with it on.
+    """
+    f = field(current)
+    if kind(value) is kind(current[f]):
+        return {**current, f: value}
+    if isinstance(value, bool):
+        return {"type": 1, "state": value}
+    if isinstance(value, str):
+        return {"type": 4, "string": value}
+    return {"type": 0, "value": value}
+
+
+def field(child):
+    """The key that holds a serialized parameter's value ("value", "state", "string")."""
+    return next(k for k in child if k != "type")
