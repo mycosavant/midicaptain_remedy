@@ -9,6 +9,10 @@
 import { el, clear } from "./dom.js";
 import { keyName, eventToHid } from "./keys.js";
 import {
+  namesAvailable, namesOn, setNamesOn, deviceName, commandFor, commandGroups,
+  actionForCommand, commandHint, programHint,
+} from "./devices.js";
+import {
   SLOT_NAMES, BOARD_LAYOUT, KATANA, MEDIA_KEYS, THRU_FIELDS, CYCLE_LONG,
   MAX_PAGES, MAX_GROUPS, MAX_CYCLES, MAX_STEPS, LABEL_CAP, NAME_CAP,
   ACTION_SLOTS, DEFAULT_HOLD_MS, HOLD_UNIT_MS, holdMs, emptyButton,
@@ -50,12 +54,26 @@ const TAP_GROUPS = [
   ["Computer (USB)", [["hid_key", "Keyboard shortcut"], ["hid_media", "Media key"]]],
   ["Tools", [["tuner", "Tuner"], ["tap_tempo", "Tap tempo (Katana delay)"]]],
 ];
-const pickerValue = (a) => (a.type === "hid" ? (a.hid === "consumer" ? "hid_media" : "hid_key") : a.type);
-function actionFromPicker(v, prev) {
+/** The action menu, plus the device's named commands when those are on. */
+const tapGroups = () => (namesOn() ? [...TAP_GROUPS, [deviceName(), [["named", `${deviceName()} command`]]]] : TAP_GROUPS);
+/** A command picked by name the first time: something harmless and common. */
+const FIRST_COMMAND_CC = 17;
+function pickerValue(a) {
+  if (a.type === "hid") return a.hid === "consumer" ? "hid_media" : "hid_key";
+  if (a.type === "cc" && commandFor(a.cc)) return "named";
+  return a.type;
+}
+function actionFromPicker(v, prev, slot) {
   if (v === "hid_key") return { type: "hid", hid: "key", keycode: 0x2c, modifiers: 0 };
   if (v === "hid_media") return { type: "hid", hid: "consumer", usage: 0xcd };
+  if (v === "named") {
+    const cur = prev.type === "cc" ? commandFor(prev.cc) : undefined;
+    return actionForCommand(cur ?? commandFor(FIRST_COMMAND_CC), slot);
+  }
   return defaultAction(v, prev);
 }
+/** Board text for an action: the command's name when it has one. */
+const describe = (a, cfg) => (a.type === "cc" && commandFor(a.cc) ? commandFor(a.cc).action : describeAction(a, cfg, keyName));
 
 const CC_MODES = [
   ["toggle", "On / off (127, then 0)", "Each press flips between 127 and 0. The LED shows the state."],
@@ -196,6 +214,11 @@ export function mountEditor(root, store, sync) {
         el("button", { class: "btn", onClick: exportJson, title: "Save this config as a .json file" }, "Export"),
         el("button", { class: "btn", onClick: importJson, title: "Load a .json config (also works with cdc_config_client.py files)" }, "Import"),
         el("button", { class: "btn", onClick: openDeviceSettings }, "MIDI thru"),
+        namesAvailable()
+          ? el("label", { class: "switch-toggle", title: `Pick ${deviceName()} commands by name instead of CC number` },
+            el("input", { type: "checkbox", checked: namesOn(), onChange: (e) => { setNamesOn(e.target.checked); renderAll(); } }),
+            el("span", {}, `${deviceName()} names`))
+          : null,
       ),
       right,
     );
@@ -247,10 +270,10 @@ export function mountEditor(root, store, sync) {
     const grid = el("div", { class: "grid" });
     for (const row of BOARD_LAYOUT) for (const bi of row) {
       const b = p.buttons[bi];
-      const tap = describeAction(b.on_press, cfg, keyName);
+      const tap = describe(b.on_press, cfg);
       const holdIgnored = b.on_press.type === "cc" && b.on_press.value === "momentary";
       const cyc = b.on_press.type === "cycle" ? cfg.cycles[b.on_press.index] : null;
-      const hold = cyc && cyc.long !== "none" ? (cyc.long === "reset" ? "back to first" : "previous state") : holdIgnored ? "" : describeAction(b.on_long_press, cfg, keyName);
+      const hold = cyc && cyc.long !== "none" ? (cyc.long === "reset" ? "back to first" : "previous state") : holdIgnored ? "" : describe(b.on_long_press, cfg);
       const bad = problems.some((e) => e.button === bi);
       grid.append(
         el("button", {
@@ -323,7 +346,8 @@ export function mountEditor(root, store, sync) {
       }));
       if (b.bind === "cc")
         wrap.append(el("span", { class: "inline-label" }, "CC"), intInput({ fk: `${fk}-cc`, value: b.cc, min: 0, max: 127, onValue: (v) => edit((c) => (get(c).cc = v), { key: `${fk}-cc`, kind: "light" }) }));
-      return field(label, wrap);
+      const named = b.bind === "cc" ? commandFor(b.cc) : undefined;
+      return field(label, wrap, named ? `${named.action}. ${named.note}` : null);
     };
     const pi = store.page;
 
@@ -498,7 +522,7 @@ export function mountEditor(root, store, sync) {
   function actionEditor(slot, field_, a) {
     const box = el("div", { class: "action-body" });
     const isTap = field_ === "on_press";
-    const groups = isTap ? TAP_GROUPS : TAP_GROUPS.filter(([g]) => g !== "States");
+    const groups = isTap ? tapGroups() : tapGroups().filter(([g]) => g !== "States");
     const key = (k) => `${slot}.${k}`;
     const set = (fn, kind = "light") => editBtn(key("v"), (b) => fn(b[field_]), kind);
 
@@ -506,7 +530,9 @@ export function mountEditor(root, store, sync) {
       fk: key("type"), value: pickerValue(a), groups, options: [["none", "Nothing"]],
       onValue: (v) => edit((c) => {
         const b = c.pages[store.page].buttons[store.button];
-        const next = actionFromPicker(v, b[field_]);
+        const next = actionFromPicker(v, b[field_], field_);
+        // A command picked by name also names an unlabelled switch.
+        if (v === "named" && !b.label && isTap) b.label = commandFor(next.cc)?.label ?? "";
         if (isTap) {
           const error = setPressAction(c, b, next);
           return error ? { error } : undefined;
@@ -519,6 +545,26 @@ export function mountEditor(root, store, sync) {
     switch (a.type) {
       case "cc": {
         const mode = ccMode(a.value);
+        const named = commandFor(a.cc);
+        if (namesOn()) {
+          box.append(field(`${deviceName()} command`, select({
+            fk: key("named"), value: named ? a.cc : "", options: [["", "Other: any CC number"]], groups: commandGroups(),
+            onValue: (v) => {
+              if (v === "") return;
+              const cmd = commandFor(+v);
+              edit((c) => {
+                const b = c.pages[store.page].buttons[store.button];
+                const next = actionForCommand(cmd, field_);
+                if (isTap) {
+                  const error = setPressAction(c, b, next);
+                  if (error) return { error };
+                } else b[field_] = next;
+                // Rename a switch that is unlabelled or still has the old command's label.
+                if (isTap && (!b.label || b.label === named?.label)) b.label = cmd.label;
+              });
+            },
+          })));
+        }
         row.append(
           field("CC number", intInput({ fk: key("cc"), value: a.cc, min: 0, max: 127, onValue: (v) => set((x) => (x.cc = v)) })),
           field("Behaviour", select({
@@ -536,12 +582,12 @@ export function mountEditor(root, store, sync) {
             onValue: (v) => set((x) => (x.value = mode === "fixed" ? v : { trigger: v })),
           })));
         }
-        box.append(row, el("small", { class: "hint" }, CC_MODES.find(([v]) => v === mode)[2]));
+        box.append(row, el("small", { class: "hint" }, named ? commandHint(named) : CC_MODES.find(([v]) => v === mode)[2]));
         break;
       }
       case "pc":
         row.append(field("Program", intInput({ fk: key("pc"), value: a.program, min: 0, max: 127, onValue: (v) => set((x) => (x.program = v)) }),
-          "0-127. Many devices label these 1-128."));
+          programHint() ?? "0-127. Many devices label these 1-128."));
         box.append(row);
         break;
       case "pc_step": {
