@@ -190,6 +190,11 @@ pub struct Router {
     /// [`Self::reflect_sysex`] on page entry. `None` = not yet reported.
     dev_amp_type: Option<u8>,
     dev_preset: Option<u8>,
+    /// Last Program Change a device sent (e.g. a HeadRush Core rig announcing
+    /// itself through its MIDI Out on load). Cached and re-applied on page
+    /// entry like [`Self::dev_preset`], so a RIGS page lights the device's
+    /// current rig. `None` = no device has sent one.
+    dev_program: Option<u8>,
     /// `true` when the loaded config drives a Katana over SysEx
     /// ([`config::RuntimeConfig::uses_katana_sysex`]). Gates the optimistic
     /// toggle cache: only then is a local effect-CC press recorded into
@@ -261,6 +266,7 @@ impl Router {
             dev_toggles: [None; 128],
             dev_amp_type: None,
             dev_preset: None,
+            dev_program: None,
             device_backed,
             cycle_active: [None; config::PAGE_BUTTONS],
             held: [None; buttons::COUNT],
@@ -432,6 +438,9 @@ impl Router {
         }
         if let Some(p) = self.dev_preset {
             self.reflect_sysex(SysexCmd::RecallPreset(p));
+        }
+        if let Some(program) = self.dev_program {
+            self.reflect_press(Action::ProgramChange { program });
         }
     }
 
@@ -962,8 +971,20 @@ impl Router {
     fn on_midi_rx(&mut self, m: MidiRx) {
         match self.mode {
             Mode::Tuner => self.on_midi_rx_tuner(m),
-            _ => self.sync_cc(m),
+            _ => match m {
+                MidiRx::ProgramChange { program, .. } => self.on_program_rx(program),
+                _ => self.sync_cc(m),
+            },
         }
+    }
+
+    /// A device reported its current program (a rig, preset, or patch). Light
+    /// the grouped button that sends that program, remember it for page entry,
+    /// and step bank up/down from it.
+    fn on_program_rx(&mut self, program: u8) {
+        self.dev_program = Some(program);
+        self.current_program = program;
+        self.reflect_press(Action::ProgramChange { program });
     }
 
     /// Sync toggle state (and LED feedback) from inbound device CC —
@@ -1045,10 +1066,17 @@ impl Router {
     /// repaint. No-op if the page has no such grouped button, or it is already
     /// the group's selection.
     fn reflect_sysex(&mut self, cmd: SysexCmd) {
+        self.reflect_press(Action::Sysex(cmd));
+    }
+
+    /// Select the grouped button on the active page whose press sends
+    /// `action`, then repaint. No-op if there's no such button, or it is
+    /// already its group's selection.
+    fn reflect_press(&mut self, action: Action) {
         let found = {
             let page = self.current_page();
             page.buttons.iter().enumerate().find_map(|(i, b)| {
-                if b.on_press == Action::Sysex(cmd) {
+                if b.on_press == action {
                     group_slot(b.group).map(|slot| (i as u8, slot))
                 } else {
                     None
