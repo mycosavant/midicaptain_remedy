@@ -18,6 +18,10 @@ import { encodeConfig, decodeConfig } from "../js/device/postcard.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const golden = JSON.parse(readFileSync(join(here, "golden_vectors.json"), "utf-8"));
+// Config vectors come from the hardware-verified Python client (gen_config_vectors.py).
+const cv = JSON.parse(readFileSync(join(here, "config_vectors.json"), "utf-8"));
+golden.configs = cv.configs;
+golden.proto_version = cv.proto_version;
 
 const hex = (u8) => Buffer.from(u8).toString("hex");
 const fromHex = (h) => Uint8Array.from(Buffer.from(h, "hex"));
@@ -69,11 +73,26 @@ for (const f of golden.frame_vectors) {
 // ── configs (postcard) ──
 for (const c of golden.configs) {
   eqBytes(`config encode ${c.name}`, encodeConfig(c.config), c.postcard_hex);
-  const { config: decoded, consumed } = decodeConfig(fromHex(c.postcard_hex));
-  check(`config decode-consumes-all ${c.name}`, consumed === c.postcard_hex.length / 2,
-    `consumed ${consumed}/${c.postcard_hex.length / 2}`);
+  const decoded = decodeConfig(fromHex(c.postcard_hex));
   check(`config decode-deep-equals ${c.name}`, deepEqual(decoded, c.config));
   eqBytes(`config round-trip ${c.name}`, encodeConfig(decoded), c.postcard_hex);
+}
+
+// ── malformed input must throw, never mis-decode ──
+{
+  const full = fromHex(golden.configs[0].postcard_hex);
+  let threw = 0;
+  for (let cut = 0; cut < full.length; cut += Math.max(1, full.length >> 6)) {
+    try { decodeConfig(full.subarray(0, cut)); } catch { threw++; continue; }
+  }
+  check("truncated blobs all throw", threw === Math.ceil(full.length / Math.max(1, full.length >> 6)),
+    `${threw} threw`);
+  let trailing = false;
+  try { decodeConfig(Uint8Array.from([...full, 0])); } catch { trailing = true; }
+  check("trailing byte throws", trailing);
+  let range = false;
+  try { encodeConfig({ ...golden.configs[0].config, pages: [{ ...golden.configs[0].config.pages[0], buttons: golden.configs[0].config.pages[0].buttons.map((b, i) => i ? b : { ...b, color: [256, 0, 0] }) }] }); } catch { range = true; }
+  check("out-of-range u8 throws on encode", range);
 }
 
 // ── report ──

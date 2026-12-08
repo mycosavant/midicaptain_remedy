@@ -1,138 +1,90 @@
-# Live Device Sync · MIDI Captain (Rust/Embassy firmware)
+# Live editor (Remedy firmware)
 
-`live.html` is a Web Serial editor for the **Rust/Embassy firmware's live
-configuration**. It connects to the device's USB-CDC port, reads the running
-config, lets you edit it visually, and pushes it back — the device persists it
-to flash and hot-reloads it with no reboot.
+`index.html` edits the configuration of a MIDI Captain running the Remedy
+(Rust/Embassy) firmware over USB serial. With **Live** on, each change reaches
+the pedal about a third of a second after you stop typing. The device writes it
+to flash and applies it without rebooting, and stays on the page you're
+editing.
 
-This is **separate** from the OEM file editor (`index.html` + `app.js`), which
-builds Paint-Audio preset *files* (`page*.txt` / `gekey*.dat`) for the stock
-firmware. The two edit different models, so they live as two tabs/modes rather
-than one fused editor (see "OEM vs RuntimeConfig" below).
+The stock-firmware preset file editor is `oem.html` (`app.js` + `style.css`).
+It builds Paint Audio `page*.txt` / `gekey*.dat` files and has no device link.
 
 ## Run
 
-Web Serial needs a Chromium browser (Chrome/Edge) and a **secure context** —
-`https://` or `localhost`. `file://` will not work (`navigator.serial` is
-undefined there). Any static server is fine:
+Web Serial needs Chrome or Edge and a secure context (`https://` or
+`localhost`; not `file://`).
 
 ```bash
-python -m http.server 5173 --directory webapp   # then open /live.html
-# or:
-node webapp/test/serve.mjs 5173                  # serves live.html at /
+node webapp/test/serve.mjs 5199     # then open http://localhost:5199/
 ```
 
-Open `http://localhost:5173/live.html`, click **Connect device**, and pick the
-port whose USB id is `2E8A:102D` (serial `RMDY-DEV-0001`).
+Click **Connect device** and pick `2E8A:102D` (serial `RMDY-DEV-0001`). After
+the first time, the editor reconnects by itself when the page loads or the
+pedal is plugged in.
 
-## Flow
+## What you can edit
 
-1. **Connect** → opens the CDC port and sends `HELLO`; the editor checks the
-   device's `PROTO_VERSION` matches (currently `1`).
-2. **Read** (automatic on connect, or the Read button) → `GET_CONFIG`, decode
-   the postcard blob, load it into the board/inspector.
-3. **Edit** → pick a switch, set its label / LED colour / press + long-press
-   actions; add/remove/rename pages (max 8).
-4. **Write to device** → normalize + validate, then `SET_CONFIG`. The device
-   validates, writes flash, and hot-reloads before replying — on success the
-   change is already live.
+- **Switches:** label, LED colour, press action, hold action, radio group.
+  Press actions: CC (on/off, momentary, fixed value, self-toggling device),
+  program change, bank up/down, multi-state, page next/previous/go to, Katana
+  commands, keyboard shortcut (press the keys to record it), media key, tuner,
+  tap tempo. Every one of these also works as a hold action, except
+  multi-state.
+- **Multi-state (keytimes):** a list of up to 8 states on the switch itself.
+  Each press sends the next state. Hold can step back, jump to the first state,
+  or run a normal hold action.
+- **Pages:** up to 8; add, rename, duplicate, reorder, delete. "Go to page"
+  targets follow moves and deletes. Each page binds the encoder and both
+  expression pedals.
+- **MIDI thru** routing (device-wide).
 
-## Architecture
+Undo/redo (Ctrl+Z / Ctrl+Shift+Z) covers every edit. Copy/paste a switch with
+Ctrl+C / Ctrl+V. Arrow keys move around the board. The working config is kept
+in the browser, so a reload doesn't lose it. Export/Import uses the same JSON
+as `firmware/scripts/cdc_config_client.py get --json` / `set`.
+
+## Layout
 
 ```
 webapp/
-├── live.html                 entry (two tabs: Live Device | OEM Files)
-├── css/style.css             dark, square, mono-for-technical
-├── js/
-│   ├── app.js                bootstrap + tab routing
-│   ├── device/               transport + codec (no DOM; Node-testable)
-│   │   ├── varint.js         LEB128
-│   │   ├── crc16.js          CRC-16/CCITT-FALSE
-│   │   ├── cobs.js           COBS framing
-│   │   ├── frame.js          cmd|seq|payload|crc, opcodes
-│   │   ├── postcard.js       RuntimeConfig <-> postcard bytes
-│   │   ├── runtimeconfig.js  model: limits, defaults, validation, UI metadata
-│   │   ├── serial.js         Web Serial transport + frame splitter
-│   │   └── protocol.js       CdcLink: hello / getConfig / setConfig
-│   └── ui/
-│       ├── dom.js            tiny element helper
-│       ├── board.js          10-switch board view
-│       ├── inspector.js      per-button editor
-│       ├── live.js           Live Device controller (wires it all)
-│       └── oem.js            OEM tab placeholder (links to index.html)
+├── index.html, css/editor.css, js/app.js   live editor
+├── oem.html, app.js, style.css             stock-firmware file editor
+├── js/device/      no DOM; runs in Node
+│   ├── varint.js, crc16.js, cobs.js, frame.js   framing
+│   ├── postcard.js       RuntimeConfig <-> bytes (proto v8)
+│   ├── runtimeconfig.js  limits, defaults, normalize, validate, summaries
+│   ├── serial.js         Web Serial transport
+│   └── protocol.js       CdcLink: hello / getConfig / setConfig
+├── js/ui/
+│   ├── store.js    config + selection + undo history + local draft
+│   ├── sync.js     connect, auto-reconnect, debounced live push
+│   ├── editor.js   the view
+│   ├── keys.js     browser key codes <-> USB HID usages
+│   └── dom.js      element helper
 └── test/
-    ├── gen_golden.py         regenerate golden vectors from the reference codec
-    ├── golden_vectors.json   captured byte vectors (the spec)
-    ├── codec.test.mjs        Node self-test: JS codec == golden bytes
-    └── serve.mjs             zero-dep static server for local dev
+    ├── codec.test.mjs         npm test
+    ├── config_vectors.json    from gen_config_vectors.py
+    ├── golden_vectors.json    framing vectors, from gen_golden.py
+    └── fixtures/device_v8.bin a config read from a real device
 ```
 
-## Wire protocol (source of truth)
+## Keeping the codec in step with the firmware
 
-The JS codec is a hand port of the hardware-verified host client
-`firmware/scripts/cdc_config_client.py`, which mirrors `firmware/src/config/mod.rs`
-and `firmware/src/proto.rs`. **Keep all of these in lockstep.**
+The wire format is defined by `firmware/src/config/mod.rs` and
+`firmware/src/proto.rs`. `firmware/scripts/cdc_config_client.py` is the
+reference host client, checked byte-for-byte against hardware.
+`js/device/postcard.js` is a port of it with the same JSON shape.
 
-- **Framing** (`proto.rs`): `COBS(cmd | seq | payload | crc16_be) || 0x00`.
-  CRC-16/CCITT-FALSE over `cmd|seq|payload`.
-- **Opcodes**: `HELLO=0x01`, `GET_CONFIG=0x02`, `SET_CONFIG=0x03`,
-  `REBOOT=0x04` (device replies ERROR — not implemented yet), `ERROR=0xFF`.
-  `PROTO_VERSION=1`. ERROR payload `[1=BadCommand|2=BadPayload|3=StoreFailed]`.
-- **Config payload** = postcard `RuntimeConfig`:
-  - `RuntimeConfig` = `varint(pages.len)` ++ `Page*` (≤ 8 pages)
-  - `Page` = `String(name)` ++ `Button[10]` (fixed array, no length prefix)
-  - `Button` = `String(label)` ++ `u8 r` ++ `u8 g` ++ `u8 b` ++ `Action` (press)
-    ++ `Action` (long-press)
-  - `String` = `varint(byteLen)` ++ utf8
-  - `Action` = `varint(tag)` ++ fields:
-    `none(0)` | `midi_cc(1): u8 cc ++ CcValue` | `program_change(2): u8 program`
-    | `sysex(3): varint(SysexCmd) ++ u8 param` | `page_change(4): u8 page`
-    | `page_next(5)` | `page_prev(6)` | `tuner_toggle(7)`
-  - `CcValue` = `varint(tag)` ++ (`fixed(0): u8 value` | `toggle(1)`)
-  - `SysexCmd` = `recall_preset(0) | amp_type(1) | gain(2) | volume(3)`, each `+ u8 param`
+After any firmware wire change:
 
-> Note: an earlier task brief sketched a simpler `MidiCc{channel,cc,value}` /
-> raw-bytes `Sysex` shape. The **firmware** is authoritative; the layout above
-> (matching `config/mod.rs`) is what the device actually speaks.
+1. Update `cdc_config_client.py` and check it against a device.
+2. Update `postcard.js` and `PROTO_VERSION` in `protocol.js`.
+3. `python webapp/test/gen_config_vectors.py` (it imports the Python client,
+   so the vectors come from the reference, not a second copy).
+4. `cd webapp && npm test`.
 
-Limits (`config/mod.rs`): `MAX_PAGES=8`, `PAGE_BUTTONS=10`, label `LABEL_CAP=12`
-bytes, page name `NAME_CAP=16` bytes. All tags/values currently fit a single
-LEB128 byte; the codec implements true multi-byte LEB128 so the format can grow
-(more Action variants, more pages) without a rewrite.
+## Not done yet
 
-## Tests
-
-```bash
-cd webapp && npm test          # node test/codec.test.mjs
-```
-
-`codec.test.mjs` asserts the JS codec produces byte-identical output to
-`golden_vectors.json` (varints, CRC, COBS, full frames, and every config case)
-and that decode round-trips. The vectors were generated from the
-hardware-verified Python reference; regenerate after any firmware wire change:
-
-```bash
-python webapp/test/gen_golden.py --client <path>/cdc_config_client.py
-```
-
-(The firmware is a submodule on `main`; point `--client` at a checkout of the
-firmware branch where the config-sync work lives.)
-
-## OEM vs RuntimeConfig
-
-The OEM editor models Paint-Audio preset *files* — a different schema, written
-by copying files to a USB drive. The Rust firmware exposes a *live* config
-object over a serial protocol. Rather than force one model onto the other, this
-build keeps them as two tabs:
-
-- **Live Device** — this feature.
-- **OEM Files** — links to the existing `index.html` editor.
-
-A future iteration could share UI widgets between them, but the data models stay
-distinct.
-
-## Not yet
-
-- `REBOOT` opcode (device returns ERROR; the editor never sends it).
-- Importing an OEM preset file into a RuntimeConfig (different model).
-- Per-action MIDI channel (the firmware uses one global channel from settings).
+- `REBOOT` (0x04) is not implemented on the device.
+- No import from stock-firmware preset files into a Remedy config.
+- One global MIDI channel (set on the device), not per action.

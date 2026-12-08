@@ -1,61 +1,44 @@
-// RuntimeConfig model helpers — limits, defaults, normalization, validation,
-// and UI metadata for the live-device editor. The *wire* layout lives in
-// postcard.js; this module is the in-memory shape the UI edits.
+// RuntimeConfig model helpers for the editor: limits, defaults, normalization,
+// validation, cycle-pool upkeep, and human-readable summaries. The wire layout
+// lives in postcard.js; this module is about the in-memory shape the UI edits
+// (the same JSON shape as firmware/scripts/cdc_config_client.py).
 //
-// Limits mirror firmware/src/config/mod.rs:
-//   MAX_PAGES = 8, PAGE_BUTTONS = 10, LABEL_CAP = 12 bytes, NAME_CAP = 16 bytes
-// and the device clamps/truncates on its side too — we validate up front so the
-// user sees problems before pushing.
+// Limits mirror firmware/src/config/mod.rs.
 
-import { PAGE_BUTTONS, ACTION_TAG, SYSEX_TAG } from "./postcard.js";
+import { PAGE_BUTTONS, THRU_FIELDS, SYSEX_CMDS, CYCLE_LONG } from "./postcard.js";
 
-export { PAGE_BUTTONS };
+export { PAGE_BUTTONS, THRU_FIELDS, CYCLE_LONG };
 export const MAX_PAGES = 8;
-export const LABEL_CAP = 12; // bytes (UTF-8)
-export const NAME_CAP = 16; // bytes (UTF-8)
-export const MIDI_MAX = 127;
+export const LABEL_CAP = 12; // UTF-8 bytes
+export const NAME_CAP = 16; // UTF-8 bytes
+export const MAX_GROUPS = 8;
+export const MAX_CYCLES = 8;
+export const MAX_STEPS = 8;
 
 /**
- * Footswitch slot labels in scan-index order (config::SWITCH_FOR_BUTTON doc):
- * the buttons task emits SW1..SW4, A..D, UP, DOWN. Index i here is button i in
- * a page's `buttons[10]`.
+ * Footswitch names in the config's button order (scan index). The physical
+ * layout differs; see BOARD_LAYOUT.
  */
-export const SLOT_NAMES = Object.freeze([
-  "SW1", "SW2", "SW3", "SW4", "A", "B", "C", "D", "UP", "DOWN",
+export const SLOT_NAMES = Object.freeze(["1", "2", "3", "4", "A", "B", "C", "D", "UP", "DOWN"]);
+
+/** Physical layout: [row][col] -> button index. Top row 1-4 + UP, bottom A-D + DOWN. */
+export const BOARD_LAYOUT = Object.freeze([
+  [0, 1, 2, 3, 8],
+  [4, 5, 6, 7, 9],
 ]);
 
-/**
- * UI metadata for each Action kind: a human label and which extra fields the
- * inspector must show. Keys are the wire `kind` strings (postcard ACTION_TAG).
- */
-export const ACTION_KINDS = Object.freeze([
-  { kind: "none", label: "None", fields: [] },
-  { kind: "midi_cc", label: "MIDI CC", fields: ["cc", "ccmode"] },
-  { kind: "program_change", label: "Program Change", fields: ["program"] },
-  { kind: "sysex", label: "Katana SysEx", fields: ["sysex", "param"] },
-  { kind: "page_change", label: "Go to Page", fields: ["page"] },
-  { kind: "page_next", label: "Next Page", fields: [] },
-  { kind: "page_prev", label: "Previous Page", fields: [] },
-  { kind: "tuner_toggle", label: "Tuner", fields: [] },
-]);
-
-/** Katana SysEx commands, with the valid `param` range for the inspector. */
-export const SYSEX_CMDS = Object.freeze([
-  { sysex: "recall_preset", label: "Recall Preset", min: 0, max: 4,
-    hint: "0=Panel, 1-4=CH1-CH4" },
-  { sysex: "amp_type", label: "Amp Type", min: 0, max: 4,
-    hint: "0-4: Acoustic/Clean/Crunch/Lead/Brown" },
-  { sysex: "gain", label: "Gain", min: 0, max: 100, hint: "0-100" },
-  { sysex: "volume", label: "Volume", min: 0, max: 100, hint: "0-100" },
-]);
+/** Katana commands with their value ranges and (where useful) value names. */
+export const KATANA = Object.freeze({
+  recall_preset: { label: "Recall channel", min: 0, max: 4, names: ["Panel", "CH1", "CH2", "CH3", "CH4"] },
+  amp_type: { label: "Amp type", min: 0, max: 4, names: ["Acoustic", "Clean", "Crunch", "Lead", "Brown"] },
+  gain: { label: "Gain", min: 0, max: 100 },
+  volume: { label: "Volume", min: 0, max: 100 },
+});
 
 const enc = new TextEncoder();
-/** UTF-8 byte length of a string (the limit the firmware enforces). */
-export function byteLen(s) {
-  return enc.encode(s ?? "").length;
-}
+export const byteLen = (s) => enc.encode(s ?? "").length;
 
-/** Truncate `s` to at most `cap` UTF-8 bytes on a char boundary. */
+/** Truncate to at most `cap` UTF-8 bytes without splitting a character. */
 export function truncateToBytes(s, cap) {
   s = s ?? "";
   if (byteLen(s) <= cap) return s;
@@ -67,123 +50,290 @@ export function truncateToBytes(s, cap) {
   return out;
 }
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v | 0));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? Math.trunc(+v) : lo));
+
+export const NONE = Object.freeze({ type: "none" });
 
 export function emptyButton() {
-  return {
-    label: "",
-    color: [0, 0, 0],
-    on_press: { kind: "none" },
-    on_long_press: { kind: "none" },
-  };
+  return { label: "", color: [0, 0, 0], on_press: { type: "none" }, on_long_press: { type: "none" }, group: 0 };
 }
 
 export function emptyPage(name = "") {
   return {
     name,
     buttons: Array.from({ length: PAGE_BUTTONS }, emptyButton),
+    encoder: { bind: "none" },
+    expr: [{ bind: "none" }, { bind: "none" }],
   };
 }
 
-/** A minimal valid config for "start from scratch". */
 export function emptyConfig() {
-  return { pages: [emptyPage("PAGE 1")] };
+  return { pages: [emptyPage("PAGE 1")], midi_thru: Object.fromEntries(THRU_FIELDS.map((f) => [f, false])), cycles: [] };
 }
 
-/** Deep clone (configs are plain JSON-compatible objects). */
-export function cloneConfig(cfg) {
-  return JSON.parse(JSON.stringify(cfg));
-}
+export const clone = (x) => structuredClone(x);
 
-/** Coerce an action object into a clean, in-range wire shape. */
-function normalizeAction(a) {
-  const kind = a && ACTION_TAG[a.kind] !== undefined ? a.kind : "none";
-  switch (kind) {
-    case "midi_cc":
-      return a.toggle
-        ? { kind, cc: clamp(a.cc, 0, MIDI_MAX), toggle: true }
-        : { kind, cc: clamp(a.cc, 0, MIDI_MAX), value: clamp(a.value, 0, MIDI_MAX) };
-    case "program_change":
-      return { kind, program: clamp(a.program, 0, MIDI_MAX) };
-    case "sysex": {
-      const meta = SYSEX_CMDS.find((s) => s.sysex === a.sysex) || SYSEX_CMDS[0];
-      return { kind, sysex: meta.sysex, param: clamp(a.param, meta.min, meta.max) };
-    }
+/** A sensible starting action for each type, used when the user switches type. */
+export function defaultAction(type, prev = {}) {
+  const cc = prev.cc ?? 80;
+  switch (type) {
+    case "cc":
+      return { type, cc, value: "toggle" };
+    case "pc":
+      return { type, program: prev.program ?? 0 };
+    case "pc_step":
+      return { type, step: 1 };
+    case "sysex":
+      return { type, cmd: "amp_type", arg: 1 };
     case "page_change":
-      return { kind, page: clamp(a.page, 0, MAX_PAGES - 1) };
+      return { type, page: 0 };
+    case "hid":
+      return { type, hid: "key", keycode: 0x2c, modifiers: 0 };
+    case "cycle":
+      return { type, index: -1 }; // allocated by setPressAction
     default:
-      return { kind };
+      return { type };
   }
 }
 
-/**
- * Return a normalized deep copy: exactly MAX_PAGES-bounded pages, each with a
- * truncated name and exactly 10 in-range buttons. Safe to encode + push.
- */
-export function normalizeConfig(cfg) {
-  const pages = ((cfg && cfg.pages) || []).slice(0, MAX_PAGES).map((p) => ({
-    name: truncateToBytes(p?.name ?? "", NAME_CAP),
-    buttons: Array.from({ length: PAGE_BUTTONS }, (_, i) => {
-      const b = (p && p.buttons && p.buttons[i]) || emptyButton();
-      const c = b.color || [0, 0, 0];
-      return {
-        label: truncateToBytes(b.label ?? "", LABEL_CAP),
-        color: [clamp(c[0], 0, 255), clamp(c[1], 0, 255), clamp(c[2], 0, 255)],
-        on_press: normalizeAction(b.on_press),
-        on_long_press: normalizeAction(b.on_long_press),
-      };
+export function defaultStep(prev) {
+  if (prev?.type === "cc") return { type: "cc", cc: prev.cc, value: Math.min(127, prev.value + 64) };
+  if (prev?.type === "pc") return { type: "pc", program: Math.min(127, prev.program + 1) };
+  if (prev?.type === "sysex") {
+    const m = KATANA[prev.cmd];
+    return { type: "sysex", cmd: prev.cmd, arg: Math.min(m.max, prev.arg + 1) };
+  }
+  return { type: "cc", cc: 80, value: 0 };
+}
+
+// ── cycle pool upkeep ──────────────────────────────────────────────────────
+// Buttons reference cycles by index (Action::Cycle). The UI hides the pool:
+// choosing "Multi-state" allocates a cycle, and any cycle no button's on_press
+// refers to is dropped, with indices compacted.
+
+export function cycleRefs(cfg) {
+  const refs = new Map(); // cycle index -> [{page, button}]
+  cfg.pages.forEach((p, pi) =>
+    p.buttons.forEach((b, bi) => {
+      if (b.on_press?.type === "cycle") {
+        const list = refs.get(b.on_press.index) ?? [];
+        list.push({ page: pi, button: bi });
+        refs.set(b.on_press.index, list);
+      }
     }),
-  }));
-  if (pages.length === 0) pages.push(emptyPage("PAGE 1"));
-  return { pages };
+  );
+  return refs;
+}
+
+/** Drop unreferenced cycles and renumber references. Mutates cfg. */
+export function compactCycles(cfg) {
+  const refs = cycleRefs(cfg);
+  const remap = new Map();
+  const kept = [];
+  cfg.cycles.forEach((c, i) => {
+    if (refs.has(i)) {
+      remap.set(i, kept.length);
+      kept.push(c);
+    }
+  });
+  cfg.cycles = kept;
+  for (const p of cfg.pages)
+    for (const b of p.buttons) {
+      if (b.on_press?.type === "cycle") b.on_press.index = remap.get(b.on_press.index) ?? 0;
+      // A cycle in the long-press slot is inert on the device; don't keep one.
+      if (b.on_long_press?.type === "cycle") b.on_long_press = { type: "none" };
+    }
 }
 
 /**
- * Validate a config against the firmware's limits. Returns a list of problems;
- * empty means OK. (normalizeConfig fixes most of these, but validation lets the
- * UI warn rather than silently truncate.)
+ * Set a button's tap action, allocating a fresh cycle for "cycle". Returns an
+ * error string if the pool is full. Mutates cfg.
+ */
+export function setPressAction(cfg, button, action) {
+  if (action.type === "cycle" && !(action.index >= 0 && action.index < cfg.cycles.length)) {
+    compactCycles(cfg);
+    if (cfg.cycles.length >= MAX_CYCLES)
+      return `All ${MAX_CYCLES} multi-state slots are in use. Change another multi-state switch first.`;
+    const first = { type: "cc", cc: 80, value: 0 };
+    cfg.cycles.push({ steps: [first, defaultStep(first)], long: "none" });
+    action = { type: "cycle", index: cfg.cycles.length - 1 };
+  }
+  button.on_press = action;
+  compactCycles(cfg);
+  return null;
+}
+
+/** Deep-copy a page, giving copied multi-state switches their own cycles. */
+export function duplicatePage(cfg, pageIndex) {
+  const copy = clone(cfg.pages[pageIndex]);
+  for (const b of copy.buttons) {
+    if (b.on_press.type !== "cycle") continue;
+    if (cfg.cycles.length >= MAX_CYCLES) {
+      b.on_press = { type: "none" };
+      continue;
+    }
+    cfg.cycles.push(clone(cfg.cycles[b.on_press.index]));
+    b.on_press = { type: "cycle", index: cfg.cycles.length - 1 };
+  }
+  copy.name = truncateToBytes(`${cfg.pages[pageIndex].name} copy`, NAME_CAP);
+  return copy;
+}
+
+// ── normalize / validate ───────────────────────────────────────────────────
+
+function normSysex(cmd, arg) {
+  const c = SYSEX_CMDS.includes(cmd) ? cmd : "amp_type";
+  return { cmd: c, arg: clamp(arg, KATANA[c].min, KATANA[c].max) };
+}
+
+function normAction(a, cycleCount) {
+  switch (a?.type) {
+    case "cc": {
+      let v = a.value;
+      if (v && typeof v === "object") v = { trigger: clamp(v.trigger, 0, 127) };
+      else if (v !== "toggle" && v !== "momentary") v = clamp(v, 0, 127);
+      return { type: "cc", cc: clamp(a.cc, 0, 127), value: v };
+    }
+    case "pc":
+      return { type: "pc", program: clamp(a.program, 0, 127) };
+    case "sysex":
+      return { type: "sysex", ...normSysex(a.cmd, a.arg) };
+    case "page_change":
+      return { type: "page_change", page: clamp(a.page, 0, MAX_PAGES - 1) };
+    case "pc_step":
+      return { type: "pc_step", step: clamp(a.step, -128, 127) || 1 };
+    case "cycle":
+      return a.index >= 0 && a.index < cycleCount ? { type: "cycle", index: a.index } : { type: "none" };
+    case "hid":
+      return a.hid === "consumer"
+        ? { type: "hid", hid: "consumer", usage: clamp(a.usage, 0, 0xffff) }
+        : { type: "hid", hid: "key", keycode: clamp(a.keycode, 0, 255), modifiers: clamp(a.modifiers, 0, 255) };
+    case "page_next":
+    case "page_prev":
+    case "tuner":
+    case "tap_tempo":
+      return { type: a.type };
+    default:
+      return { type: "none" };
+  }
+}
+
+function normStep(s) {
+  if (s?.type === "pc") return { type: "pc", program: clamp(s.program, 0, 127) };
+  if (s?.type === "sysex") return { type: "sysex", ...normSysex(s.cmd, s.arg) };
+  return { type: "cc", cc: clamp(s?.cc, 0, 127), value: clamp(s?.value, 0, 127) };
+}
+
+function normBinding(b) {
+  if (b?.bind === "cc") return { bind: "cc", cc: clamp(b.cc, 0, 127) };
+  if (b?.bind === "sysex") return { bind: "sysex", param: b.param === "wah" ? "wah" : "volume" };
+  return { bind: "none" };
+}
+
+/** A clean, in-range deep copy that the codec will accept. */
+export function normalizeConfig(cfg) {
+  const cycles = (cfg?.cycles ?? []).slice(0, MAX_CYCLES).map((c) => ({
+    steps: (c.steps ?? []).slice(0, MAX_STEPS).map(normStep),
+    long: CYCLE_LONG.includes(c.long) ? c.long : "none",
+  }));
+  const pages = (cfg?.pages ?? []).slice(0, MAX_PAGES).map((p) => ({
+    name: truncateToBytes(p?.name, NAME_CAP),
+    buttons: Array.from({ length: PAGE_BUTTONS }, (_, i) => {
+      const b = p?.buttons?.[i] ?? emptyButton();
+      const c = b.color ?? [0, 0, 0];
+      return {
+        label: truncateToBytes(b.label, LABEL_CAP),
+        color: [0, 1, 2].map((k) => clamp(c[k], 0, 255)),
+        on_press: normAction(b.on_press, cycles.length),
+        on_long_press: normAction(b.on_long_press, cycles.length),
+        group: clamp(b.group, 0, MAX_GROUPS),
+      };
+    }),
+    encoder: normBinding(p?.encoder),
+    expr: [normBinding(p?.expr?.[0]), normBinding(p?.expr?.[1])],
+  }));
+  if (pages.length === 0) pages.push(emptyPage("PAGE 1"));
+  const thru = cfg?.midi_thru ?? {};
+  const out = { pages, midi_thru: Object.fromEntries(THRU_FIELDS.map((f) => [f, !!thru[f]])), cycles };
+  compactCycles(out);
+  return out;
+}
+
+/**
+ * Problems the user should see before a push. Each entry names where it is so
+ * the UI can point at it. Empty list = OK.
  */
 export function validateConfig(cfg) {
   const errors = [];
-  const pages = (cfg && cfg.pages) || [];
-  if (pages.length === 0) errors.push({ path: "pages", msg: "at least one page required" });
-  if (pages.length > MAX_PAGES)
-    errors.push({ path: "pages", msg: `too many pages (max ${MAX_PAGES})` });
-  pages.forEach((p, pi) => {
-    if (byteLen(p?.name) > NAME_CAP)
-      errors.push({ path: `pages[${pi}].name`, msg: `name over ${NAME_CAP} bytes` });
-    const buttons = (p && p.buttons) || [];
-    if (buttons.length !== PAGE_BUTTONS)
-      errors.push({ path: `pages[${pi}].buttons`, msg: `must have ${PAGE_BUTTONS} buttons` });
-    buttons.forEach((b, bi) => {
-      if (byteLen(b?.label) > LABEL_CAP)
-        errors.push({ path: `pages[${pi}].buttons[${bi}].label`, msg: `label over ${LABEL_CAP} bytes` });
+  cfg.pages.forEach((p, pi) => {
+    p.buttons.forEach((b, bi) => {
+      if (b.on_press.type === "page_change" && b.on_press.page >= cfg.pages.length)
+        errors.push({ page: pi, button: bi, msg: `goes to page ${b.on_press.page + 1}, which doesn't exist` });
+      if (b.on_long_press.type === "page_change" && b.on_long_press.page >= cfg.pages.length)
+        errors.push({ page: pi, button: bi, msg: `hold goes to page ${b.on_long_press.page + 1}, which doesn't exist` });
+      if (b.on_press.type === "cycle" && cfg.cycles[b.on_press.index]?.steps.length === 0)
+        errors.push({ page: pi, button: bi, msg: "multi-state switch has no states" });
     });
   });
-  return { ok: errors.length === 0, errors };
+  return errors;
 }
 
-/** A short, human description of an action for board/inspector summaries. */
-export function describeAction(a) {
-  if (!a || a.kind === "none") return "—";
-  switch (a.kind) {
-    case "midi_cc":
-      return a.toggle ? `CC ${a.cc} toggle` : `CC ${a.cc} = ${a.value}`;
-    case "program_change":
+// ── summaries ──────────────────────────────────────────────────────────────
+
+export const MEDIA_KEYS = Object.freeze([
+  { usage: 0xcd, label: "Play / Pause" },
+  { usage: 0xb7, label: "Stop" },
+  { usage: 0xb5, label: "Next track" },
+  { usage: 0xb6, label: "Previous track" },
+  { usage: 0xe2, label: "Mute" },
+  { usage: 0xe9, label: "Volume up" },
+  { usage: 0xea, label: "Volume down" },
+]);
+
+export function describeSysex(cmd, arg) {
+  const m = KATANA[cmd];
+  if (!m) return `${cmd} ${arg}`;
+  return m.names ? `${m.label}: ${m.names[arg] ?? arg}` : `${m.label} ${arg}`;
+}
+
+export function describeStep(s) {
+  if (s.type === "cc") return `CC${s.cc}=${s.value}`;
+  if (s.type === "pc") return `PC ${s.program}`;
+  return describeSysex(s.cmd, s.arg);
+}
+
+/** Short summary for board tiles. `keyName` formats HID keys (from keys.js). */
+export function describeAction(a, cfg, keyName = (k) => `key ${k}`) {
+  switch (a?.type) {
+    case "cc":
+      if (a.value === "toggle") return `CC${a.cc} on/off`;
+      if (a.value === "momentary") return `CC${a.cc} hold`;
+      if (typeof a.value === "object") return `CC${a.cc} trig ${a.value.trigger}`;
+      return `CC${a.cc}=${a.value}`;
+    case "pc":
       return `PC ${a.program}`;
-    case "sysex": {
-      const meta = SYSEX_CMDS.find((s) => s.sysex === a.sysex);
-      return `${meta ? meta.label : a.sysex} ${a.param}`;
-    }
+    case "pc_step":
+      return a.step === 1 ? "Bank +" : a.step === -1 ? "Bank −" : `Bank ${a.step > 0 ? "+" : ""}${a.step}`;
+    case "sysex":
+      return describeSysex(a.cmd, a.arg);
     case "page_change":
-      return `→ Page ${a.page + 1}`;
+      return `→ ${cfg?.pages[a.page]?.name || `page ${a.page + 1}`}`;
     case "page_next":
       return "Next page";
     case "page_prev":
       return "Prev page";
-    case "tuner_toggle":
+    case "tuner":
       return "Tuner";
+    case "tap_tempo":
+      return "Tap tempo";
+    case "cycle": {
+      const n = cfg?.cycles[a.index]?.steps.length ?? 0;
+      return `${n} states`;
+    }
+    case "hid":
+      if (a.hid === "consumer") return MEDIA_KEYS.find((m) => m.usage === a.usage)?.label ?? `media 0x${a.usage.toString(16)}`;
+      return keyName(a.keycode, a.modifiers);
     default:
-      return a.kind;
+      return "";
   }
 }

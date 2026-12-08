@@ -25,7 +25,7 @@ const TYPES = {
 createServer(async (req, res) => {
   try {
     let rel = decodeURIComponent(req.url.split("?")[0]);
-    if (rel === "/" || rel.endsWith("/")) rel += "live.html";
+    if (rel === "/" || rel.endsWith("/")) rel += "index.html";
     const path = normalize(join(root, rel));
     if (!path.startsWith(root)) {
       res.statusCode = 403;

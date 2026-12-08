@@ -1,225 +1,334 @@
-// postcard codec for `RuntimeConfig` — the byte layout the device speaks.
+// postcard codec for `RuntimeConfig` (proto v8), the byte layout the device
+// speaks.
 //
-// This is a hand port of `encode_config` / `decode_config` in the reference
-// host client (firmware/scripts/cdc_config_client.py), which is verified
-// byte-exact against hardware and itself mirrors `firmware/src/config/mod.rs`.
-// The three MUST stay in lockstep; webapp/test/codec.test.mjs guards it.
+// Port of encode_config / decode_config in firmware/scripts/cdc_config_client.py,
+// the host client verified byte-exact against hardware, which in turn mirrors
+// firmware/src/config/mod.rs. The JSON shape is the same as the Python client's,
+// so a config file moves freely between the webapp and the CLI.
+// webapp/test/codec.test.mjs checks this module against vectors the Python
+// client generates (test/gen_config_vectors.py).
 //
-// Layout (postcard):
-//   RuntimeConfig = varint(pages.len) ++ Page*
-//   Page          = String(name) ++ Button[10]          // fixed array, no len
-//   Button        = String(label) ++ u8 r ++ u8 g ++ u8 b ++ Action ++ Action
-//   String        = varint(byteLen) ++ utf8 bytes
-//   Action        = varint(tag) ++ <fields by variant>
-//     none(0)            : —
-//     midi_cc(1)         : u8 cc ++ CcValue
-//     program_change(2)  : u8 program
-//     sysex(3)           : varint(SysexCmd tag) ++ u8 param
-//     page_change(4)     : u8 page
-//     page_next(5) | page_prev(6) | tuner_toggle(7) : —
-//   CcValue       = varint(tag) [++ u8 value]
-//     fixed(0)  : u8 value
-//     toggle(1) : —
+// Layout (postcard: enum tags and lengths are LEB128 varints, plain u8 fields
+// are one raw byte, i8 is one two's-complement byte):
+//   RuntimeConfig = varint(n) Page*n  ThruRoutes  varint(n) CycleDef*n
+//   Page          = String name  Button[10]  Binding encoder  Binding expr[2]
+//   Button        = String label  u8 r g b  Action on_press  Action on_long_press  u8 group
+//   ThruRoutes    = bool usb_to_din, din_to_usb, din_to_din, usb_to_usb
+//   CycleDef      = varint(n) Step*n  varint CycleLong
 //
-// `tag`/length fields are LEB128 varints (postcard's rule); the value fields
-// (cc, value, program, param, page, colour) are raw u8. All current values are
-// < 128, so each is a single byte — identical to the device and the golden
-// vectors — but the varint path keeps us correct if a variant set grows.
+// Field order and variant order are append-only on the firmware side; keep the
+// tag tables below in declaration order.
 
 import { pushVarint, decodeVarint } from "./varint.js";
 
-/** Footswitch slots per page — a fixed array, no length prefix on the wire. */
 export const PAGE_BUTTONS = 10;
+export const THRU_FIELDS = Object.freeze(["usb_to_din", "din_to_usb", "din_to_din", "usb_to_usb"]);
+export const CYCLE_LONG = Object.freeze(["none", "reset", "reverse"]);
+/** config::SysexCmd, in declaration order. */
+export const SYSEX_CMDS = Object.freeze(["recall_preset", "amp_type", "gain", "volume"]);
+/** config::ContinuousSysex, in declaration order. */
+export const CONT_SYSEX = Object.freeze(["volume", "wah"]);
 
-/** Action variant tags (must match config::Action declaration order). */
-export const ACTION_TAG = Object.freeze({
-  none: 0,
-  midi_cc: 1,
-  program_change: 2,
-  sysex: 3,
-  page_change: 4,
-  page_next: 5,
-  page_prev: 6,
-  tuner_toggle: 7,
+// config::Action discriminants.
+const A = Object.freeze({
+  none: 0, cc: 1, pc: 2, sysex: 3, page_change: 4, page_next: 5, page_prev: 6,
+  tuner: 7, pc_step: 8, cycle: 9, hid: 10, tap_tempo: 11,
 });
-const ACTION_NAME = Object.freeze(invert(ACTION_TAG));
+export const ACTION_TYPES = Object.freeze(Object.keys(A));
+const A_NAME = Object.fromEntries(Object.entries(A).map(([k, v]) => [v, k]));
 
-/** CcValue variant tags (config::CcValue). */
-export const CC_FIXED = 0;
-export const CC_TOGGLE = 1;
+const ENC = new TextEncoder();
+const DEC = new TextDecoder("utf-8", { fatal: true });
 
-/** SysexCmd variant tags (config::SysexCmd). */
-export const SYSEX_TAG = Object.freeze({
-  recall_preset: 0,
-  amp_type: 1,
-  gain: 2,
-  volume: 3,
-});
-const SYSEX_NAME = Object.freeze(invert(SYSEX_TAG));
-
-function invert(obj) {
-  const out = {};
-  for (const k of Object.keys(obj)) out[obj[k]] = k;
-  return out;
-}
-
-const TEXT_ENCODER = new TextEncoder();
-const TEXT_DECODER = new TextDecoder("utf-8", { fatal: false });
-
-// ── encode ────────────────────────────────────────────────────────────────
-
-function encStr(out, s) {
-  const bytes = TEXT_ENCODER.encode(s ?? "");
-  pushVarint(out, bytes.length);
-  for (let i = 0; i < bytes.length; i++) out.push(bytes[i]);
-}
-
-function u8(out, v) {
-  out.push((v | 0) & 0xff);
-}
-
-function encAction(out, a) {
-  const kind = (a && a.kind) || "none";
-  const tag = ACTION_TAG[kind];
-  if (tag === undefined) throw new Error(`unknown action kind: ${kind}`);
-  pushVarint(out, tag);
-  switch (kind) {
-    case "midi_cc":
-      u8(out, a.cc);
-      if (a.toggle) {
-        pushVarint(out, CC_TOGGLE);
-      } else {
-        pushVarint(out, CC_FIXED);
-        u8(out, a.value ?? 0);
-      }
-      break;
-    case "program_change":
-      u8(out, a.program);
-      break;
-    case "sysex": {
-      const sx = SYSEX_TAG[a.sysex];
-      if (sx === undefined) throw new Error(`unknown sysex cmd: ${a.sysex}`);
-      pushVarint(out, sx);
-      u8(out, a.param ?? 0);
-      break;
-    }
-    case "page_change":
-      u8(out, a.page ?? 0);
-      break;
-    // none / page_next / page_prev / tuner_toggle: tag only
+export class CodecError extends Error {
+  constructor(msg) {
+    super(`postcard: ${msg}`);
+    this.name = "CodecError";
   }
 }
 
-function encButton(out, b) {
-  encStr(out, b?.label ?? "");
-  const c = (b && b.color) || [0, 0, 0];
-  u8(out, c[0]);
-  u8(out, c[1]);
-  u8(out, c[2]);
-  encAction(out, b?.on_press ?? { kind: "none" });
-  encAction(out, b?.on_long_press ?? { kind: "none" });
+// ── encode ──────────────────────────────────────────────────────────────
+
+class Writer {
+  constructor() {
+    this.out = [];
+  }
+  u8(v) {
+    if (!Number.isInteger(v) || v < 0 || v > 255) throw new CodecError(`u8 out of range: ${v}`);
+    this.out.push(v);
+  }
+  i8(v) {
+    if (!Number.isInteger(v) || v < -128 || v > 127) throw new CodecError(`i8 out of range: ${v}`);
+    this.out.push(v & 0xff);
+  }
+  varint(v) {
+    pushVarint(this.out, v);
+  }
+  str(s) {
+    const b = ENC.encode(s ?? "");
+    this.varint(b.length);
+    for (const x of b) this.out.push(x);
+  }
+  bool(v) {
+    this.out.push(v ? 1 : 0);
+  }
 }
 
-function encPage(out, p) {
-  encStr(out, p?.name ?? "");
-  const buttons = (p && p.buttons) || [];
-  for (let i = 0; i < PAGE_BUTTONS; i++) encButton(out, buttons[i] || {});
+function indexOf(table, name, what) {
+  const i = table.indexOf(name);
+  if (i < 0) throw new CodecError(`unknown ${what}: ${name}`);
+  return i;
+}
+
+function encSysex(w, cmd, arg) {
+  w.varint(indexOf(SYSEX_CMDS, cmd, "sysex cmd"));
+  w.u8(arg);
+}
+
+function encAction(w, a) {
+  const t = a?.type ?? "none";
+  if (!(t in A)) throw new CodecError(`unknown action type: ${t}`);
+  w.varint(A[t]);
+  switch (t) {
+    case "cc": {
+      w.u8(a.cc);
+      const v = a.value;
+      if (v === "toggle") w.varint(1);
+      else if (v === "momentary") w.varint(2);
+      else if (v && typeof v === "object" && "trigger" in v) {
+        w.varint(3);
+        w.u8(v.trigger);
+      } else {
+        w.varint(0);
+        w.u8(v);
+      }
+      break;
+    }
+    case "pc":
+      w.u8(a.program);
+      break;
+    case "sysex":
+      encSysex(w, a.cmd, a.arg);
+      break;
+    case "page_change":
+      w.u8(a.page);
+      break;
+    case "pc_step":
+      w.i8(a.step);
+      break;
+    case "cycle":
+      w.u8(a.index);
+      break;
+    case "hid":
+      if (a.hid === "key") {
+        w.varint(0);
+        w.u8(a.keycode);
+        w.u8(a.modifiers);
+      } else if (a.hid === "consumer") {
+        if (!Number.isInteger(a.usage) || a.usage < 0 || a.usage > 0xffff)
+          throw new CodecError(`u16 out of range: ${a.usage}`);
+        w.varint(1);
+        w.varint(a.usage);
+      } else throw new CodecError(`unknown hid report: ${a.hid}`);
+      break;
+    // none, page_next, page_prev, tuner, tap_tempo: tag only
+  }
+}
+
+function encStep(w, s) {
+  switch (s.type) {
+    case "cc":
+      w.varint(0);
+      w.u8(s.cc);
+      w.u8(s.value);
+      break;
+    case "pc":
+      w.varint(1);
+      w.u8(s.program);
+      break;
+    case "sysex":
+      w.varint(2);
+      encSysex(w, s.cmd, s.arg);
+      break;
+    default:
+      throw new CodecError(`unknown step type: ${s.type}`);
+  }
+}
+
+function encBinding(w, b) {
+  const kind = b?.bind ?? "none";
+  if (kind === "none") w.varint(0);
+  else if (kind === "cc") {
+    w.varint(1);
+    w.u8(b.cc);
+  } else if (kind === "sysex") {
+    w.varint(2);
+    w.varint(indexOf(CONT_SYSEX, b.param, "continuous sysex"));
+  } else throw new CodecError(`unknown binding: ${kind}`);
 }
 
 /**
- * Serialize a RuntimeConfig (plain object, see runtimeconfig.js) to a postcard
- * blob.
- * @param {{pages: Array}} cfg
+ * Serialize a RuntimeConfig to its postcard blob.
+ * @param {{pages:Array, midi_thru?:object, cycles?:Array}} cfg
  * @returns {Uint8Array}
  */
 export function encodeConfig(cfg) {
-  const out = [];
-  const pages = (cfg && cfg.pages) || [];
-  pushVarint(out, pages.length);
-  for (const p of pages) encPage(out, p);
-  return Uint8Array.from(out);
+  const pages = cfg?.pages ?? [];
+  if (pages.length === 0) throw new CodecError("config needs at least one page");
+  const w = new Writer();
+  w.varint(pages.length);
+  for (const p of pages) {
+    w.str(p.name);
+    if (p.buttons?.length !== PAGE_BUTTONS)
+      throw new CodecError(`page "${p.name}" needs exactly ${PAGE_BUTTONS} buttons`);
+    for (const b of p.buttons) {
+      w.str(b.label);
+      const c = b.color ?? [0, 0, 0];
+      w.u8(c[0]);
+      w.u8(c[1]);
+      w.u8(c[2]);
+      encAction(w, b.on_press);
+      encAction(w, b.on_long_press);
+      w.u8(b.group ?? 0);
+    }
+    encBinding(w, p.encoder);
+    encBinding(w, p.expr?.[0]);
+    encBinding(w, p.expr?.[1]);
+  }
+  const thru = cfg.midi_thru ?? {};
+  for (const f of THRU_FIELDS) w.bool(thru[f]);
+  const cycles = cfg.cycles ?? [];
+  w.varint(cycles.length);
+  for (const c of cycles) {
+    w.varint(c.steps.length);
+    for (const s of c.steps) encStep(w, s);
+    w.varint(indexOf(CYCLE_LONG, c.long ?? "none", "cycle long-press mode"));
+  }
+  return Uint8Array.from(w.out);
 }
 
 // ── decode ──────────────────────────────────────────────────────────────
 
-function decStr(data, i) {
-  const [n, p] = decodeVarint(data, i);
-  const slice = data.subarray(p, p + n);
-  if (slice.length < n) throw new Error("postcard: string overruns input");
-  return [TEXT_DECODER.decode(slice), p + n];
+class Reader {
+  constructor(data) {
+    this.d = data;
+    this.i = 0;
+  }
+  u8() {
+    if (this.i >= this.d.length) throw new CodecError("unexpected end of input");
+    return this.d[this.i++];
+  }
+  i8() {
+    const b = this.u8();
+    return b >= 128 ? b - 256 : b;
+  }
+  varint() {
+    const [v, p] = decodeVarint(this.d, this.i);
+    this.i = p;
+    return v;
+  }
+  str() {
+    const n = this.varint();
+    if (this.i + n > this.d.length) throw new CodecError("string overruns input");
+    const s = DEC.decode(this.d.subarray(this.i, this.i + n));
+    this.i += n;
+    return s;
+  }
+  bool() {
+    const b = this.u8();
+    if (b > 1) throw new CodecError(`bad bool byte ${b}`);
+    return b === 1;
+  }
 }
 
-function decAction(data, i) {
-  let p = i;
-  let tag;
-  [tag, p] = decodeVarint(data, p);
-  const kind = ACTION_NAME[tag];
-  if (kind === undefined) throw new Error(`postcard: bad action tag ${tag}`);
-  switch (kind) {
-    case "midi_cc": {
-      const cc = data[p++];
-      let mode;
-      [mode, p] = decodeVarint(data, p);
-      if (mode === CC_TOGGLE) return [{ kind, cc, toggle: true }, p];
-      const value = data[p++];
-      return [{ kind, cc, value }, p];
+function pick(table, i, what) {
+  if (i >= table.length) throw new CodecError(`bad ${what} tag ${i}`);
+  return table[i];
+}
+
+function decAction(r) {
+  const tag = r.varint();
+  const t = A_NAME[tag];
+  if (t === undefined) throw new CodecError(`bad action tag ${tag}`);
+  switch (t) {
+    case "cc": {
+      const cc = r.u8();
+      const vt = r.varint();
+      let value;
+      if (vt === 0) value = r.u8();
+      else if (vt === 1) value = "toggle";
+      else if (vt === 2) value = "momentary";
+      else if (vt === 3) value = { trigger: r.u8() };
+      else throw new CodecError(`bad CcValue tag ${vt}`);
+      return { type: t, cc, value };
     }
-    case "program_change":
-      return [{ kind, program: data[p++] }, p];
-    case "sysex": {
-      let sx;
-      [sx, p] = decodeVarint(data, p);
-      const name = SYSEX_NAME[sx];
-      if (name === undefined) throw new Error(`postcard: bad sysex tag ${sx}`);
-      return [{ kind, sysex: name, param: data[p++] }, p];
-    }
+    case "pc":
+      return { type: t, program: r.u8() };
+    case "sysex":
+      return { type: t, cmd: pick(SYSEX_CMDS, r.varint(), "sysex"), arg: r.u8() };
     case "page_change":
-      return [{ kind, page: data[p++] }, p];
+      return { type: t, page: r.u8() };
+    case "pc_step":
+      return { type: t, step: r.i8() };
+    case "cycle":
+      return { type: t, index: r.u8() };
+    case "hid": {
+      const h = r.varint();
+      if (h === 0) return { type: t, hid: "key", keycode: r.u8(), modifiers: r.u8() };
+      if (h === 1) return { type: t, hid: "consumer", usage: r.varint() };
+      throw new CodecError(`bad HidReport tag ${h}`);
+    }
     default:
-      return [{ kind }, p];
+      return { type: t };
   }
 }
 
-function decButton(data, i) {
-  let p = i;
-  let label;
-  [label, p] = decStr(data, p);
-  const color = [data[p], data[p + 1], data[p + 2]];
-  p += 3;
-  let on_press, on_long_press;
-  [on_press, p] = decAction(data, p);
-  [on_long_press, p] = decAction(data, p);
-  return [{ label, color, on_press, on_long_press }, p];
+function decStep(r) {
+  const tag = r.varint();
+  if (tag === 0) return { type: "cc", cc: r.u8(), value: r.u8() };
+  if (tag === 1) return { type: "pc", program: r.u8() };
+  if (tag === 2) return { type: "sysex", cmd: pick(SYSEX_CMDS, r.varint(), "sysex"), arg: r.u8() };
+  throw new CodecError(`bad step tag ${tag}`);
 }
 
-function decPage(data, i) {
-  let p = i;
-  let name;
-  [name, p] = decStr(data, p);
-  const buttons = [];
-  for (let b = 0; b < PAGE_BUTTONS; b++) {
-    let btn;
-    [btn, p] = decButton(data, p);
-    buttons.push(btn);
-  }
-  return [{ name, buttons }, p];
+function decBinding(r) {
+  const tag = r.varint();
+  if (tag === 0) return { bind: "none" };
+  if (tag === 1) return { bind: "cc", cc: r.u8() };
+  if (tag === 2) return { bind: "sysex", param: pick(CONT_SYSEX, r.varint(), "continuous sysex") };
+  throw new CodecError(`bad binding tag ${tag}`);
 }
 
 /**
- * Deserialize a postcard blob into a RuntimeConfig object.
+ * Deserialize a postcard blob. Throws CodecError on malformed or trailing input.
  * @param {Uint8Array} data
- * @returns {{config: {pages: Array}, consumed: number}}
  */
 export function decodeConfig(data) {
-  const bytes = data instanceof Uint8Array ? data : Uint8Array.from(data);
-  let p = 0;
-  let npages;
-  [npages, p] = decodeVarint(bytes, p);
+  const r = new Reader(data instanceof Uint8Array ? data : Uint8Array.from(data));
   const pages = [];
-  for (let i = 0; i < npages; i++) {
-    let page;
-    [page, p] = decPage(bytes, p);
-    pages.push(page);
+  for (let n = r.varint(); n > 0; n--) {
+    const name = r.str();
+    const buttons = [];
+    for (let b = 0; b < PAGE_BUTTONS; b++) {
+      const label = r.str();
+      const color = [r.u8(), r.u8(), r.u8()];
+      const on_press = decAction(r);
+      const on_long_press = decAction(r);
+      const group = r.u8();
+      buttons.push({ label, color, on_press, on_long_press, group });
+    }
+    const encoder = decBinding(r);
+    const expr = [decBinding(r), decBinding(r)];
+    pages.push({ name, buttons, encoder, expr });
   }
-  return { config: { pages }, consumed: p };
+  const midi_thru = {};
+  for (const f of THRU_FIELDS) midi_thru[f] = r.bool();
+  const cycles = [];
+  for (let n = r.varint(); n > 0; n--) {
+    const steps = [];
+    for (let s = r.varint(); s > 0; s--) steps.push(decStep(r));
+    cycles.push({ steps, long: pick(CYCLE_LONG, r.varint(), "cycle long-press") });
+  }
+  if (r.i !== r.d.length) throw new CodecError(`${r.d.length - r.i} trailing bytes`);
+  return { pages, midi_thru, cycles };
 }

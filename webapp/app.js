@@ -1234,11 +1234,19 @@ function actionRow(kind, idx, a) {
     if (a.type === t && !a._bank) opt.selected = true;
     typeSel.appendChild(opt);
   }
-  // Add a special "BANK" pseudo-type for super-bank actions
-  const bankOpt = document.createElement('option');
-  bankOpt.value = a._bank === 'dec' ? 'BANK-' : 'BANK+';
-  bankOpt.textContent = a._bank === 'dec' ? 'BANK-' : 'BANK+';
-  if (a._bank) { bankOpt.selected = true; typeSel.appendChild(bankOpt); }
+  // BANK+/BANK- are offered in every SuperMode slot (press, release, long,
+  // long-release), not only where a preset already had one. GeekMode has its
+  // own UP/DW types above.
+  if (state.mode === 'super') {
+    for (const [v, dir] of [['BANK+', 'inc'], ['BANK-', 'dec']]) {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = v;
+      opt.title = dir === 'inc' ? 'Bank up' : 'Bank down';
+      if (a._bank === dir) opt.selected = true;
+      typeSel.appendChild(opt);
+    }
+  }
 
   const chIn = document.createElement('input');
   chIn.type = 'number'; chIn.min = 1; chIn.max = 16; chIn.value = a.ch || 1;
@@ -1319,15 +1327,21 @@ function updateAction(kind, displayIdx, change) {
     const t = change.newType;
     if (t === 'BANK+')      a = { type: 'PC', ch: 1, p1: -1, p2: 0, _bank: 'inc' };
     else if (t === 'BANK-') a = { type: 'PC', ch: 1, p1: -1, p2: 0, _bank: 'dec' };
-    else { delete a._bank; a.type = t; }
+    else {
+      delete a._bank;
+      a.type = t;
+      if (a.p1 < 0) a.p1 = 0; // bank actions park p1 at -1
+    }
   } else {
     Object.assign(a, change);
   }
   loc.arr[loc.idx] = a;
   saveState();
   renderBoard();
-  renderKeyEditor();
   renderPreview();
+  // Only a type change alters which fields exist. Rebuilding the key editor on
+  // a value edit would replace the input being typed in and drop focus.
+  if (change.newType !== undefined) renderKeyEditor();
 }
 
 function removeAction(kind, displayIdx) {
