@@ -69,7 +69,9 @@ LIVE = page(
     btn("LOOPER", PURPLE, cc(CC["looper_screen"]), cc(CC["loop_play"])),
     btn("RIG VIEW", CYAN, cc(CC["rig_mode"]), cc(CC["stomp_mode"])),
     btn("TUNER", WHITE, cc(CC["tuner"])),
-    *[btn(f"SCENE {i + 1}", GREEN, cc(CC["scene1"] + i), group=1) for i in range(4)],
+    # Core scenes toggle on each CC and can stack, so no radio group here: a
+    # one-lit-at-a-time LED would misreport them.
+    *[btn(f"SCENE {i + 1}", GREEN, cc(CC["scene1"] + i)) for i in range(4)],
 )
 
 DRUMS = page(
