@@ -27,6 +27,7 @@ Prerequisites:
 ```powershell
 rustup target add thumbv6m-none-eabi
 cargo install elf2uf2-rs       # for UF2 flashing (default runner)
+py -m pip install pyserial     # the runner script talks to the MC over USB serial
 # Optional, once you have a debug probe:
 # cargo install probe-rs-tools
 ```
@@ -59,58 +60,51 @@ Flash the app binary or a particular example — see below for the two paths.
 
 ## Flashing
 
-### Today: UF2 over USB (no probe required)
+### Over USB (no probe)
 
-This is the active default runner (`elf2uf2-rs -d` in
-[`.cargo/config.toml`](.cargo/config.toml)).
-
-1. Hold **Switch 1** on the MIDI Captain while connecting USB.
-   The device enumerates as `RPI-RP2` mass storage.
-2. From this directory, run:
-
-   ```powershell
-   cargo run --release --bin midicaptain     # the application firmware
-   cargo run --release --example blink
-   cargo run --release --example serial_echo
-   cargo run --release --example midi_passthrough
-   ```
-
-   `elf2uf2-rs -d` converts the ELF to UF2, drops it onto the mounted
-   drive, the bootloader flashes it and reboots into the new firmware.
-
-If the MIDI Captain ever locks up in a way where Switch 1 + power-on
-won't get you to BOOTSEL, the `serial_echo` example also honours the
-1200-baud "touch" convention (TinyUSB / Arduino style). With that
-firmware running, you can recover from a host shell:
+The default runner is [`scripts/flash_usb.py`](scripts/flash_usb.py). From
+this directory:
 
 ```powershell
-py ..\scripts\bootsel_hammer.py
+cargo run --release --bin midicaptain     # the application firmware
+cargo run --release --example blink       # or any example
 ```
 
-The script opens the device's CDC port at 1200 baud and drops DTR; the
-firmware sees this and calls `rom_data::reset_to_usb_boot(0, 0)`,
-re-enumerating as `RPI-RP2`. Then drag a fresh UF2 onto it.
+If the MC is running the Remedy firmware, the script asks it to restart into
+the RP2040's ROM USB bootloader, waits for the `RPI-RP2` drive, converts the
+ELF to UF2 and copies it over. The bootloader flashes it and restarts the MC.
+Saved config and settings live above the firmware image, so they survive.
+It also works on a plain `.uf2`: `py scriptslash_usb.py firmware.uf2`.
 
-### When the probe arrives: `probe-rs run`
+Ways into the bootloader, from easiest:
 
-The Pi Debug Probe is on order. Once it's wired to the SWD pads on the
-MIDI Captain's PCB (location: **TBD** — see
-[`HARDWARE.md`](HARDWARE.md)):
+1. **The REBOOT command** over the USB serial link (`scripts/cdc_config_client.py
+   COM5 bootloader`). The runner script does this for you.
+2. **The 1200-baud touch:** open the MC's serial port at 1200 baud and close
+   it. Flashing tools that know the convention do this; so does
+   [`../scripts/bootsel_hammer.py`](../scripts/bootsel_hammer.py).
+3. **Hold Switch 1 while powering on.** The firmware checks this before
+   anything else starts, so it works even with a build that hangs later in
+   boot. Use it after flashing an example (examples don't answer 1 or 2).
+4. **The BOOTSEL pads** under the back cover (see [`HARDWARE.md`](HARDWARE.md)),
+   for a build that doesn't boot at all. The bootloader is in mask ROM, so this
+   always works.
 
-1. Edit [`.cargo/config.toml`](.cargo/config.toml): comment the
-   `elf2uf2-rs -d` line and uncomment the `probe-rs run --chip RP2040`
-   line.
-2. `cargo run --release --example blink` will flash + reset + stream RTT
-   logs in one shot.
+The firmware also runs a hardware watchdog: if the router stops responding
+for 4 s, or the firmware stops running entirely, the MC restarts within about
+8 s more, and logs why on the next boot.
 
-Alternative if you don't want to edit the file: override per-run:
+### With a debug probe: `probe-rs run`
+
+A probe on the SWD pads (see [`HARDWARE.md`](HARDWARE.md)) gives you RTT logs
+and breakpoints. Override the runner per command:
 
 ```powershell
-$env:CARGO_TARGET_THUMBV6M_NONE_EABI_RUNNER = "probe-rs run --chip RP2040"
-cargo run --release --example blink
+$env:CARGO_TARGET_THUMBV6M_NONE_EABI_RUNNER = "probe-rs run --chip RP2040 --speed 1000"
+cargo run --release --bin midicaptain
 ```
 
-(Unset the env var, or open a fresh shell, to fall back to UF2.)
+(Unset the env var, or open a fresh shell, to go back to USB.)
 
 ## Examples
 
@@ -133,9 +127,9 @@ lives under `src/`.
 
 ## Logging
 
-`defmt-rtt` carries log output. With UF2 flashing there is no host link
-for logs — you'd need to add a USB-CDC logger task or wait for the
-probe. With `probe-rs run`, logs stream automatically.
+`defmt-rtt` carries log output, which needs the probe: with `probe-rs run`
+logs stream automatically. Flashed over USB, the firmware still logs, but
+nothing reads it until a probe attaches (`probe-rs attach`).
 
 Default level is `info`. Override per-run:
 

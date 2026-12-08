@@ -23,5 +23,6 @@ pub mod pins;
 pub mod pitch;
 pub mod proto;
 pub mod storage;
+pub mod system;
 pub mod tuner;
 pub mod ui;

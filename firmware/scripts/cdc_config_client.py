@@ -43,6 +43,8 @@ PROTO_VERSION = 9  # v9: per-button trigger timing (press/hold edge, hold time, 
 CMD_HELLO, CMD_GET_CONFIG, CMD_SET_CONFIG, CMD_REBOOT, CMD_ERROR = (
     0x01, 0x02, 0x03, 0x04, 0xFF,
 )
+# REBOOT targets.
+REBOOT_FIRMWARE, REBOOT_BOOTLOADER = 0, 1
 ERR_NAMES = {1: "BadCommand", 2: "BadPayload", 3: "StoreFailed"}
 
 PAGE_BUTTONS = 10  # config::PAGE_BUTTONS — every page has exactly this many
@@ -477,6 +479,12 @@ def set_config(ser, blob: bytes) -> None:
     assert cmd == CMD_SET_CONFIG, f"expected SET_CONFIG ack, got cmd={cmd:#04x}"
 
 
+def reboot(ser, target: int) -> None:
+    """Ask the device to reboot. It acks first, then drops off the bus."""
+    cmd, _ = _txn(ser, CMD_REBOOT, bytes([target]))
+    assert cmd == CMD_REBOOT, f"expected REBOOT ack, got cmd={cmd:#04x}"
+
+
 # ── subcommands ──────────────────────────────────────────────────────────────
 def _print_config(cfg: dict) -> None:
     for i, p in enumerate(cfg["pages"]):
@@ -565,6 +573,16 @@ def cmd_roundtrip(ser, _args) -> None:
           "before/after GET->SET->GET.")
 
 
+def cmd_reboot(ser, _args) -> None:
+    reboot(ser, REBOOT_FIRMWARE)
+    print("OK - device is restarting.")
+
+
+def cmd_bootloader(ser, _args) -> None:
+    reboot(ser, REBOOT_BOOTLOADER)
+    print("OK - device is restarting into the USB bootloader (RPI-RP2 drive).")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="MIDI Captain config-sync CDC client")
     ap.add_argument("port", help="serial port (e.g. COM5)")
@@ -579,11 +597,14 @@ def main() -> None:
     t.add_argument("--name", default="REMOTE!", help="new page-1 name")
     t.add_argument("--label", default="HELLO", help="new label for page-1 button [0]")
     sub.add_parser("roundtrip", help="GET→SET→GET and assert unchanged")
+    sub.add_parser("reboot", help="restart the firmware")
+    sub.add_parser("bootloader", help="restart into the USB bootloader for flashing")
 
     args = ap.parse_args()
     handlers = {
         "hello": cmd_hello, "get": cmd_get, "set": cmd_set,
         "tweak": cmd_tweak, "roundtrip": cmd_roundtrip,
+        "reboot": cmd_reboot, "bootloader": cmd_bootloader,
     }
     with serial.Serial(args.port, 115200, timeout=2) as ser:
         handlers[args.cmd](ser, args)

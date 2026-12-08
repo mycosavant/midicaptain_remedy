@@ -34,6 +34,7 @@ use embassy_rp::adc::{Adc, Config as AdcConfig, InterruptHandler as AdcIrq};
 use embassy_rp::bind_interrupts;
 use embassy_rp::dma::InterruptHandler as DmaIrq;
 use embassy_rp::gpio::{Input, Pull};
+use embassy_rp::watchdog::Watchdog;
 use embassy_rp::peripherals::{DMA_CH0, PIO0, UART0, USB};
 use embassy_rp::pio::{InterruptHandler as PioIrq, Pio};
 use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
@@ -41,7 +42,9 @@ use embassy_rp::uart::{
     BufferedInterruptHandler, BufferedUart, BufferedUartRx, BufferedUartTx, Config as UartConfig,
 };
 use embassy_rp::usb::{Driver, InterruptHandler as UsbIrq};
-use embassy_usb::class::cdc_acm::{CdcAcmClass, State as CdcState};
+use embassy_usb::class::cdc_acm::{
+    CdcAcmClass, Sender as CdcTx, State as CdcState,
+};
 use embassy_usb::class::hid::{
     Config as HidConfig, HidBootProtocol, HidSubclass, HidWriter, State as HidState,
 };
@@ -65,6 +68,7 @@ use midicaptain_firmware::midi::mux;
 use midicaptain_firmware::pins;
 use midicaptain_firmware::proto;
 use midicaptain_firmware::storage::{self, Storage};
+use midicaptain_firmware::system::{self, BootCause, RebootTarget};
 use midicaptain_firmware::ui::{ListView, PageGrid, Palette, TextPanel, TunerView, Widget};
 use {defmt_rtt as _, panic_probe as _};
 
@@ -102,6 +106,46 @@ async fn main(spawner: Spawner) {
     info!("MIDICaptain app: boot");
     let p = embassy_rp::init(Default::default());
 
+    // ── Footswitches: active-LOW with internal pull-ups. Created here (not
+    // at spawn time) so a boot-time recovery combo can be read before
+    // settings load. Order defines each switch's `ButtonEvent.index` →
+    // `config::SWITCH_FOR_BUTTON` LED mapping. ───────────────────────────
+    let footswitches: [Input<'static>; buttons::COUNT] = [
+        Input::new(p.PIN_1, Pull::Up),  // SW1
+        Input::new(p.PIN_25, Pull::Up), // SW2
+        Input::new(p.PIN_24, Pull::Up), // SW3
+        Input::new(p.PIN_23, Pull::Up), // SW4
+        Input::new(p.PIN_9, Pull::Up),  // A
+        Input::new(p.PIN_10, Pull::Up), // B
+        Input::new(p.PIN_11, Pull::Up), // C
+        Input::new(p.PIN_18, Pull::Up), // D
+        Input::new(p.PIN_20, Pull::Up), // UP   (index 8)
+        Input::new(p.PIN_19, Pull::Up), // DOWN (index 9)
+    ];
+
+    // Update mode: hold Switch 1 during power-on to start the RP2040's ROM USB
+    // bootloader (the `RPI-RP2` drive; drop a `.uf2` on it to flash). Same
+    // gesture as the stock firmware's update mode. Checked before anything
+    // else starts, so it still works with a build that hangs later in boot.
+    // Same settle-then-confirm as the factory-reset combo below: the pull-ups
+    // need a moment, and a power-on glitch must not land in the bootloader.
+    embassy_time::Timer::after_millis(5).await;
+    if footswitches[0].is_low() {
+        embassy_time::Timer::after_millis(50).await;
+        if footswitches[0].is_low() {
+            system::enter_bootloader();
+        }
+    }
+
+    // Why did the last run end? A watchdog reset means the previous run hung.
+    let mut watchdog = Watchdog::new(p.WATCHDOG);
+    match system::boot_cause(&mut watchdog) {
+        BootCause::Normal => {}
+        BootCause::Requested => info!("boot: restarted on request"),
+        BootCause::RouterStall => warn!("boot: watchdog reset, the router had stopped responding"),
+        BootCause::Hang => warn!("boot: watchdog reset, the firmware had stopped running"),
+    }
+
     // ── Display (sole owner of SPI1 + the ST7789) ──────────────────────
     // Bring the screen up and spawn its task FIRST, before the slower init
     // (storage, USB, …). The panel then shows "booting…" immediately, so any
@@ -124,22 +168,6 @@ async fn main(spawner: Spawner) {
         Err(e) => warn!("display init failed ({:?}); running headless", e),
     }
 
-    // ── Footswitches: active-LOW with internal pull-ups. Created here (not
-    // at spawn time) so a boot-time recovery combo can be read before
-    // settings load. Order defines each switch's `ButtonEvent.index` →
-    // `config::SWITCH_FOR_BUTTON` LED mapping. ───────────────────────────
-    let footswitches: [Input<'static>; buttons::COUNT] = [
-        Input::new(p.PIN_1, Pull::Up),  // SW1
-        Input::new(p.PIN_25, Pull::Up), // SW2
-        Input::new(p.PIN_24, Pull::Up), // SW3
-        Input::new(p.PIN_23, Pull::Up), // SW4
-        Input::new(p.PIN_9, Pull::Up),  // A
-        Input::new(p.PIN_10, Pull::Up), // B
-        Input::new(p.PIN_11, Pull::Up), // C
-        Input::new(p.PIN_18, Pull::Up), // D
-        Input::new(p.PIN_20, Pull::Up), // UP   (index 8)
-        Input::new(p.PIN_19, Pull::Up), // DOWN (index 9)
-    ];
 
     // ── Storage: load persisted settings (defaults on a blank device) ──
     let mut storage = Storage::new(p.FLASH);
@@ -157,8 +185,8 @@ async fn main(spawner: Spawner) {
     // first, then require the combo to be *held* — sample twice ~50 ms apart and
     // reset only if both samples agree. A genuine hold passes; a power-on
     // transient does not.
+    // (The pull-ups already settled before the update-mode check above.)
     let combo_held = || footswitches[8].is_low() && footswitches[9].is_low();
-    embassy_time::Timer::after_millis(5).await; // let the pull-ups settle
     if combo_held() {
         embassy_time::Timer::after_millis(50).await; // confirm it's a real hold
         if combo_held() {
@@ -311,13 +339,12 @@ async fn main(spawner: Spawner) {
     // RQ1 sweep whose DT1 replies the router reflects onto the LEDs. One-shot.
     spawner.spawn(app::device_query_task(SYSEX_OUT.sender(), query_katana).unwrap());
 
-    // Liveness heartbeat. Also keeps `common` / `ws_program` alive for the
-    // WS2812 driver (consumed by reference at construction, then idle).
-    let mut beat = embassy_time::Ticker::every(embassy_time::Duration::from_secs(5));
-    loop {
-        beat.next().await;
-        info!("app: alive");
-    }
+    // Boot is done: hand `main` over to the supervisor (watchdog + reboot
+    // requests). Started last so a hang during boot can't become a reboot
+    // loop. `main` never returns, which also keeps `common` / `ws_program`
+    // alive for the WS2812 driver.
+    info!("app: running");
+    system::supervisor(watchdog).await
 }
 
 // ── MIDI transport tasks (concrete wrappers around the generic mux loops;
@@ -353,7 +380,10 @@ async fn out_task(usb_tx: UsbMidiTx<'static, UsbDriver>, din_tx: BufferedUartTx)
 
 // ── USB-CDC config-sync endpoint ────────────────────────────────────────
 // Serves the config-sync protocol over CDC: HELLO (link probe), GET_CONFIG
-// (read the live config), SET_CONFIG (validate → persist → hot-reload). The
+// (read the live config), SET_CONFIG (validate → persist → hot-reload),
+// REBOOT (firmware or USB bootloader). It also honours the 1200-baud touch:
+// a host that opens the port at 1200 baud and closes it (drops DTR) sends the
+// device to the USB bootloader, the convention flashing tools use. The
 // wire codec is `proto`; the live config and flash live in the router, reached
 // over the `config_req`/`config_resp` channels (this task is the sole client,
 // so it sends a request then awaits exactly one reply before reading on).
@@ -361,9 +391,12 @@ async fn out_task(usb_tx: UsbMidiTx<'static, UsbDriver>, din_tx: BufferedUartTx)
 /// Owns the CDC-ACM endpoints. Reassembles COBS frames (host bytes delimited
 /// by `0x00`), decodes each via [`proto`], and replies — routing GET/SET to the
 /// router over the config channels.
+/// Line rate that, with DTR dropped, means "reboot into the bootloader".
+const BOOTLOADER_TOUCH_BAUD: u32 = 1200;
+
 #[embassy_executor::task]
 async fn cdc_task(
-    mut cdc: CdcAcmClass<'static, UsbDriver>,
+    cdc: CdcAcmClass<'static, UsbDriver>,
     config_req: app::ConfigReqSender,
     config_resp: app::ConfigRespReceiver,
 ) -> ! {
@@ -376,21 +409,32 @@ async fn cdc_task(
     let out = OUT.init([0; proto::MAX_FRAME_LEN]);
     let payload = PAYLOAD.init([0; proto::MAX_PAYLOAD]);
     let mut pkt = [0u8; 64];
+    let (mut tx, mut rx, control) = cdc.split_with_control();
 
     loop {
-        cdc.wait_connection().await;
+        rx.wait_connection().await;
         info!("cdc: host connected");
         let mut acc_len = 0usize;
         loop {
-            let n = match cdc.read_packet(&mut pkt).await {
-                Ok(n) => n,
-                Err(_) => break, // host closed / bus reset → await reconnect
+            // Race the read against line-control changes (cancel-safe: a read
+            // that loses the race has taken nothing from the endpoint, and the
+            // change flag stays latched until `control_changed` sees it).
+            let n = match select(rx.read_packet(&mut pkt), control.control_changed()).await {
+                Either::First(Ok(n)) => n,
+                Either::First(Err(_)) => break, // host closed / bus reset → await reconnect
+                Either::Second(()) => {
+                    if rx.line_coding().data_rate() == BOOTLOADER_TOUCH_BAUD && !control.dtr() {
+                        info!("cdc: 1200-baud touch, rebooting to the USB bootloader");
+                        system::request_reboot(RebootTarget::Bootloader);
+                    }
+                    continue;
+                }
             };
             for &b in &pkt[..n] {
                 if b == 0 {
                     handle_cdc_frame(
                         &acc[..acc_len],
-                        &mut cdc,
+                        &mut tx,
                         &config_req,
                         &config_resp,
                         body,
@@ -423,6 +467,8 @@ enum Incoming {
     Get,
     /// Replace the live config (already deserialized + checked non-empty).
     Set(config::RuntimeConfig),
+    /// Reply, then reboot here.
+    Reboot(RebootTarget),
     /// Reject with this code: bad opcode, or an un-parseable/empty config.
     Bad(proto::ProtoError),
 }
@@ -432,7 +478,7 @@ enum Incoming {
 /// `payload` serializes the GET-config blob; `out` holds the encoded reply.
 async fn handle_cdc_frame(
     frame: &[u8],
-    cdc: &mut CdcAcmClass<'static, UsbDriver>,
+    cdc: &mut CdcTx<'static, UsbDriver>,
     config_req: &app::ConfigReqSender,
     config_resp: &app::ConfigRespReceiver,
     body: &mut [u8],
@@ -458,6 +504,11 @@ async fn handle_cdc_frame(
             proto::cmd::GET_CONFIG => Incoming::Get,
             proto::cmd::SET_CONFIG => match config::deserialize(f.payload) {
                 Ok(cfg) if cfg.page_count() > 0 => Incoming::Set(cfg),
+                _ => Incoming::Bad(proto::ProtoError::BadPayload),
+            },
+            proto::cmd::REBOOT => match f.payload {
+                [] | [proto::reboot::FIRMWARE] => Incoming::Reboot(RebootTarget::Firmware),
+                [proto::reboot::BOOTLOADER] => Incoming::Reboot(RebootTarget::Bootloader),
                 _ => Incoming::Bad(proto::ProtoError::BadPayload),
             },
             other => {
@@ -499,13 +550,21 @@ async fn handle_cdc_frame(
                 }
             }
         }
+        Incoming::Reboot(target) => {
+            reply(cdc, proto::cmd::REBOOT, seq, &[], body, out).await;
+            // `write_packet` returns once the packet is queued, not delivered.
+            // Give the host a moment to collect the reply before USB drops.
+            embassy_time::Timer::after_millis(50).await;
+            info!("cdc: reboot requested ({})", target);
+            system::request_reboot(target);
+        }
         Incoming::Bad(e) => error_reply(cdc, seq, e, body, out).await,
     }
 }
 
 /// Encode `(cmd, seq, payload)` into `out` (scratch `body`) and write the frame.
 async fn reply(
-    cdc: &mut CdcAcmClass<'static, UsbDriver>,
+    cdc: &mut CdcTx<'static, UsbDriver>,
     cmd: u8,
     seq: u8,
     payload: &[u8],
@@ -520,7 +579,7 @@ async fn reply(
 
 /// Reply with `ERROR(code)`, echoing the request `seq`.
 async fn error_reply(
-    cdc: &mut CdcAcmClass<'static, UsbDriver>,
+    cdc: &mut CdcTx<'static, UsbDriver>,
     seq: u8,
     code: proto::ProtoError,
     body: &mut [u8],
@@ -535,7 +594,7 @@ const CDC_MAX_PACKET: usize = 64;
 /// Write a full frame to the host, chunked to the CDC max packet size. The
 /// trailing `0x00` delimiter is part of `frame`, so the host parses by
 /// delimiter regardless of packetisation.
-async fn write_cdc_frame(cdc: &mut CdcAcmClass<'static, UsbDriver>, frame: &[u8]) {
+async fn write_cdc_frame(cdc: &mut CdcTx<'static, UsbDriver>, frame: &[u8]) {
     for chunk in frame.chunks(CDC_MAX_PACKET) {
         if cdc.write_packet(chunk).await.is_err() {
             return; // disconnected mid-write

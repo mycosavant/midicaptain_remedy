@@ -88,10 +88,21 @@ pub mod cmd {
     /// Replace the device's config. Req payload = config blob; resp empty on OK.
     /// The device validates, persists, and hot-reloads before replying.
     pub const SET_CONFIG: u8 = 0x03;
-    /// Reboot into the firmware (e.g. after a config that needs a clean start).
+    /// Reboot. Req payload `[target]`: [`reboot::FIRMWARE`] (also the meaning
+    /// of an empty payload) or [`reboot::BOOTLOADER`] (the RP2040 ROM USB
+    /// bootloader, for flashing a `.uf2`). Resp empty, sent before the reboot.
+    /// An unknown target is `BadPayload`.
     pub const REBOOT: u8 = 0x04;
     /// Failure reply. Payload `[ProtoError as u8]`.
     pub const ERROR: u8 = 0xFF;
+}
+
+/// [`cmd::REBOOT`] targets.
+pub mod reboot {
+    /// Restart the firmware.
+    pub const FIRMWARE: u8 = 0;
+    /// Restart into the ROM USB bootloader (`RPI-RP2` drive).
+    pub const BOOTLOADER: u8 = 1;
 }
 
 /// Application-level error codes carried in an [`cmd::ERROR`] reply.
