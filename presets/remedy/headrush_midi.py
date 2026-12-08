@@ -105,6 +105,26 @@ ENTRIES = [
     (112, "Practice tool: pitch +", "Practice tool", "trigger", ""),
 ]
 
+# Short switch labels (the MIDI Captain shows up to 12 bytes, ASCII font).
+LABELS = {
+    1: "EXPR", 12: "TEMPO -", 13: "TEMPO +", 14: "EXT SW", 16: "PREV RIG", 17: "NEXT RIG",
+    18: "PREV BANK", 19: "NEXT BANK", 20: "FS BANK",
+    **{20 + n: f"SCENE {n}" for n in range(1, 11)},
+    31: "DRUMS", 32: "KIT -", 33: "KIT +", 34: "STYLE -", 35: "STYLE +", 36: "VAR -", 37: "VAR +",
+    38: "DRUM VOL -", 39: "DRUM VOL +", 40: "INTENS -", 41: "INTENS +", 42: "DRUM PLAY", 43: "FILL",
+    44: "BRIDGE", 45: "OUTRO", 46: "DRUM MUTE", 47: "ACCENT",
+    **{48 + n: f"FS {n}" for n in range(1, 6)},
+    64: "TAP", 65: "1/2 SPEED", 66: "2X SPEED", 67: "1/2 LOOP", 68: "2X LOOP", 69: "LOOP PLAY",
+    70: "REC", 71: "INSERT", 72: "PEEL", 73: "LOOP MUTE", 74: "REVERSE",
+    **{74 + n: f"BLOCK {n}" for n in range(1, 15)},
+    89: "MIC DRY", 90: "HANDSFREE", 91: "LOOPER", 92: "TUNER", 93: "LOCK",
+    94: "STOMP MODE", 95: "HYBRID MODE", 96: "SETLIST MODE", 97: "RIG MODE", 98: "5 RIG MODE",
+    102: "PRACTICE", 103: "PT PLAY", 104: "PT STOP", 105: "PT VOL -", 106: "PT VOL +",
+    107: "LOOP IN", 108: "LOOP OUT", 109: "PT SPEED -", 110: "PT SPEED +", 111: "PT PITCH -",
+    112: "PT PITCH +",
+}
+LABEL_CAP = 12
+
 # Confirmed from the MIDI Captain on a Core running 5.2.0 (2026-12-08).
 TESTED = {16, 17, 31}
 
@@ -120,8 +140,10 @@ def catalog():
     rows = []
     for cc, action, group, send, note in sorted(ENTRIES):
         how, mc = SEND[send]
+        label = LABELS[cc]
+        assert len(label.encode()) <= LABEL_CAP, label
         rows.append({
-            "cc": cc, "action": action, "group": group, "send": send,
+            "cc": cc, "action": action, "label": label, "group": group, "send": send,
             "value": how, "midicaptain": mc, "note": note, "tested": cc in TESTED,
         })
     return {
