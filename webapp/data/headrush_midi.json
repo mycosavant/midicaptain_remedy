@@ -1,0 +1,904 @@
+{
+ "device": "HeadRush Core",
+ "core_version": "5.2.0",
+ "source": "HeadRush Core User Guide v5.2.0, section 4.23",
+ "program_change": "Program Change N loads the rig whose MIDI PROG number (set in its Hardware Assign screen) is N + 1. Needs Global Settings > MIDI > Prog Change: Recv on. Rigs without a number can't be reached this way; use previous/next rig.",
+ "send_kinds": {
+  "trigger": {
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)"
+  },
+  "toggle": {
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press"
+  },
+  "screen": {
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)"
+  },
+  "continuous": {
+   "value": "The value (0-127) sets the position.",
+   "midicaptain": "Encoder or expression pedal binding"
+  },
+  "press_release": {
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)"
+  },
+  "repeat": {
+   "value": "Each message is one tap; the tempo comes from the spacing.",
+   "midicaptain": "CC, Send a fixed value (127)"
+  }
+ },
+ "entries": [
+  {
+   "cc": 1,
+   "action": "External expression pedal",
+   "group": "Expression",
+   "send": "continuous",
+   "value": "The value (0-127) sets the position.",
+   "midicaptain": "Encoder or expression pedal binding",
+   "note": "Controls whatever the loaded rig assigns to the external expression pedal in Hardware Assign: up to four parameters, each with its own range.",
+   "tested": false
+  },
+  {
+   "cc": 12,
+   "action": "Global tempo −",
+   "group": "Tempo",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 13,
+   "action": "Global tempo +",
+   "group": "Tempo",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 14,
+   "action": "External pedal switch (A/B)",
+   "group": "Expression",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "The toe switch of an external pedal.",
+   "tested": false
+  },
+  {
+   "cc": 16,
+   "action": "Previous rig (Rig Up)",
+   "group": "Rigs and banks",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": true
+  },
+  {
+   "cc": 17,
+   "action": "Next rig (Rig Down)",
+   "group": "Rigs and banks",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": true
+  },
+  {
+   "cc": 18,
+   "action": "Previous bank (Bank Up)",
+   "group": "Rigs and banks",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 19,
+   "action": "Next bank (Bank Down)",
+   "group": "Rigs and banks",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 20,
+   "action": "Footswitch bank (A/B)",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "Swaps the Core's footswitch bank.",
+   "tested": false
+  },
+  {
+   "cc": 21,
+   "action": "Scene 1",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 22,
+   "action": "Scene 2",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 23,
+   "action": "Scene 3",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 24,
+   "action": "Scene 4",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 25,
+   "action": "Scene 5",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 26,
+   "action": "Scene 6",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 27,
+   "action": "Scene 7",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 28,
+   "action": "Scene 8",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 29,
+   "action": "Scene 9",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 30,
+   "action": "Scene 10",
+   "group": "Scenes",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Only does something if the loaded rig has this scene programmed. Scenes can stack.",
+   "tested": false
+  },
+  {
+   "cc": 31,
+   "action": "Drum machine: open/close",
+   "group": "Drum machine",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": true
+  },
+  {
+   "cc": 32,
+   "action": "Drum machine: previous kit",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 33,
+   "action": "Drum machine: next kit",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 34,
+   "action": "Drum machine: previous style",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 35,
+   "action": "Drum machine: next style",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 36,
+   "action": "Drum machine: previous variation",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 37,
+   "action": "Drum machine: next variation",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 38,
+   "action": "Drum machine: volume −",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 39,
+   "action": "Drum machine: volume +",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 40,
+   "action": "Drum machine: intensity −",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 41,
+   "action": "Drum machine: intensity +",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 42,
+   "action": "Drum machine: play/stop",
+   "group": "Drum machine",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "Works with the drum screen closed.",
+   "tested": false
+  },
+  {
+   "cc": 43,
+   "action": "Drum machine: fill",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 44,
+   "action": "Drum machine: next/bridge",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 45,
+   "action": "Drum machine: outro",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 46,
+   "action": "Drum machine: mute",
+   "group": "Drum machine",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 47,
+   "action": "Drum machine: accent",
+   "group": "Drum machine",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 49,
+   "action": "Footswitch 1",
+   "group": "Footswitches",
+   "send": "press_release",
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)",
+   "note": "Acts like pressing the Core's own switch, including its hold action. Whether it follows the Core's On Press / On Release setting is untested.",
+   "tested": false
+  },
+  {
+   "cc": 50,
+   "action": "Footswitch 2",
+   "group": "Footswitches",
+   "send": "press_release",
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)",
+   "note": "Acts like pressing the Core's own switch, including its hold action. Whether it follows the Core's On Press / On Release setting is untested.",
+   "tested": false
+  },
+  {
+   "cc": 51,
+   "action": "Footswitch 3",
+   "group": "Footswitches",
+   "send": "press_release",
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)",
+   "note": "Acts like pressing the Core's own switch, including its hold action. Whether it follows the Core's On Press / On Release setting is untested.",
+   "tested": false
+  },
+  {
+   "cc": 52,
+   "action": "Footswitch 4",
+   "group": "Footswitches",
+   "send": "press_release",
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)",
+   "note": "Acts like pressing the Core's own switch, including its hold action. Whether it follows the Core's On Press / On Release setting is untested.",
+   "tested": false
+  },
+  {
+   "cc": 53,
+   "action": "Footswitch 5",
+   "group": "Footswitches",
+   "send": "press_release",
+   "value": "127 presses the switch, 0 releases it. 127 alone counts as a hold.",
+   "midicaptain": "CC, Momentary (127 while held)",
+   "note": "Acts like pressing the Core's own switch, including its hold action. Whether it follows the Core's On Press / On Release setting is untested.",
+   "tested": false
+  },
+  {
+   "cc": 64,
+   "action": "Tap tempo",
+   "group": "Tempo",
+   "send": "repeat",
+   "value": "Each message is one tap; the tempo comes from the spacing.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "Send at least two taps.",
+   "tested": false
+  },
+  {
+   "cc": 65,
+   "action": "Looper: 1/2 speed",
+   "group": "Looper",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 66,
+   "action": "Looper: 2× speed",
+   "group": "Looper",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 67,
+   "action": "Looper: 1/2 loop",
+   "group": "Looper",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 68,
+   "action": "Looper: 2× loop",
+   "group": "Looper",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 69,
+   "action": "Looper: start/stop",
+   "group": "Looper",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 70,
+   "action": "Looper: record",
+   "group": "Looper",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 71,
+   "action": "Looper: insert",
+   "group": "Looper",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 72,
+   "action": "Looper: peel",
+   "group": "Looper",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 73,
+   "action": "Looper: mute",
+   "group": "Looper",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 74,
+   "action": "Looper: reverse",
+   "group": "Looper",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 75,
+   "action": "Block 1 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 76,
+   "action": "Block 2 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 77,
+   "action": "Block 3 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 78,
+   "action": "Block 4 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 79,
+   "action": "Block 5 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 80,
+   "action": "Block 6 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 81,
+   "action": "Block 7 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 82,
+   "action": "Block 8 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 83,
+   "action": "Block 9 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 84,
+   "action": "Block 10 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 85,
+   "action": "Block 11 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 86,
+   "action": "Block 12 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 87,
+   "action": "Block 13 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 88,
+   "action": "Block 14 on/off",
+   "group": "Blocks",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "The block in that position of the loaded rig's signal chain.",
+   "tested": false
+  },
+  {
+   "cc": 89,
+   "action": "Mic dry: on/off",
+   "group": "Mic",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 90,
+   "action": "Hands-free: open/close",
+   "group": "Screens",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 91,
+   "action": "Looper: open/close",
+   "group": "Looper",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 92,
+   "action": "Tuner: open/close",
+   "group": "Screens",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 93,
+   "action": "Lock screen: open/close",
+   "group": "Screens",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 94,
+   "action": "Footswitch mode: Stomp",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 95,
+   "action": "Footswitch mode: Hybrid",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 96,
+   "action": "Footswitch mode: Setlist",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 97,
+   "action": "Footswitch mode: Rig",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 98,
+   "action": "Footswitch mode: 5 Rig",
+   "group": "Footswitches",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 102,
+   "action": "Practice tool: open/close",
+   "group": "Practice tool",
+   "send": "screen",
+   "value": "Any value opens the screen, or closes it if it's open.",
+   "midicaptain": "CC, Self-toggling device (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 103,
+   "action": "Practice tool: play/pause",
+   "group": "Practice tool",
+   "send": "toggle",
+   "value": "Any value flips it on or off. The Core keeps the state.",
+   "midicaptain": "CC, Self-toggling device (127): the LED follows each press",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 104,
+   "action": "Practice tool: stop",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 105,
+   "action": "Practice tool: volume −",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 106,
+   "action": "Practice tool: volume +",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 107,
+   "action": "Practice tool: loop in",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 108,
+   "action": "Practice tool: loop out",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 109,
+   "action": "Practice tool: speed −",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 110,
+   "action": "Practice tool: speed +",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 111,
+   "action": "Practice tool: pitch −",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  },
+  {
+   "cc": 112,
+   "action": "Practice tool: pitch +",
+   "group": "Practice tool",
+   "send": "trigger",
+   "value": "Any value triggers it once.",
+   "midicaptain": "CC, Send a fixed value (127)",
+   "note": "",
+   "tested": false
+  }
+ ]
+}

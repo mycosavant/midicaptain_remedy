@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MIDI Captain · HeadRush Core MIDI</title>
+    <meta name="description" content="Every MIDI CC a HeadRush Core responds to, searchable and sortable, with the MIDI Captain setting for each." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%276%27 fill=%27%234fb3ff%27/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/editor.css" />
+    <style>
+      .ref { max-width: 1200px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+      .ref p { margin: 0; color: var(--muted); }
+      .ref .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .ref input[type="search"] { flex: 1 1 240px; padding: 7px 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+      .ref .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ref .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; }
+      .ref .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0b1220; }
+      .ref table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: var(--radius); overflow: hidden; }
+      .ref th, .ref td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .ref th { background: var(--panel-2); cursor: pointer; user-select: none; white-space: nowrap; font-size: 12px; color: var(--muted); }
+      .ref th[aria-sort="ascending"]::after { content: " ▲"; }
+      .ref th[aria-sort="descending"]::after { content: " ▼"; }
+      .ref td.cc { font-variant-numeric: tabular-nums; font-weight: 600; width: 3.5em; }
+      .ref td.note { color: var(--muted); font-size: 13px; }
+      .ref td.mc { font-size: 13px; }
+      .ref .kind { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+      .ref .tested { color: var(--ok); }
+      .ref .count { color: var(--muted); font-size: 12px; }
+      .ref details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+      .ref details p { margin: 6px 0; }
+    </style>
+  </head>
+  <body>
+    <main class="ref">
+      <h1>HeadRush Core MIDI control <span class="brand-sub" id="version"></span></h1>
+      <p>Every CC the Core responds to, and the MIDI Captain setting to send it with. In the editor, pick <b>Control change (CC)</b>, enter the CC number and choose the mode shown here.</p>
+      <details>
+        <summary>Program Change, value rules, and what "tested" means</summary>
+        <p id="pc"></p>
+        <p>The guide says any value triggers an action, except CC1 (a position), CC49-53 (press 127, release 0) and CC64 (repeated taps). The split of the rest into trigger, toggle and screen comes from what each action does, and only changes which MIDI Captain mode gives sensible LEDs.</p>
+        <p><b>Tested</b> means confirmed from a MIDI Captain running Remedy. The rest is as documented in <span id="source"></span>.</p>
+      </details>
+      <div class="controls">
+        <input type="search" id="q" placeholder="Search: rig, looper, scene 3, 74…" aria-label="Search" />
+        <label><input type="checkbox" id="tested-only" /> Tested only</label>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="chips" id="groups" aria-label="Filter by group"></div>
+      <div class="chips" id="kinds" aria-label="Filter by kind"></div>
+      <table>
+        <thead>
+          <tr>
+            <th data-key="cc" aria-sort="ascending">CC</th>
+            <th data-key="action">Action</th>
+            <th data-key="group">Group</th>
+            <th data-key="send">Kind</th>
+            <th data-key="midicaptain">MIDI Captain setting</th>
+            <th data-key="note">Notes</th>
+            <th data-key="tested">Tested</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </main>
+    <p class="foot"><a href="index.html">Remedy editor</a> · <a href="oem.html">Stock-firmware file editor</a></p>
+    <script type="module">
+      const data = await (await fetch("data/headrush_midi.json")).json();
+      const $ = (id) => document.getElementById(id);
+      $("version").textContent = `· software ${data.core_version}`;
+      $("pc").textContent = data.program_change;
+      $("source").textContent = data.source;
+
+      const state = { q: "", groups: new Set(), kinds: new Set(), testedOnly: false, key: "cc", dir: 1 };
+
+      function chips(host, values, set) {
+        for (const v of values) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.textContent = v; b.setAttribute("aria-pressed", "false");
+          b.title = data.send_kinds[v]?.value ?? "";
+          b.onclick = () => {
+            set.has(v) ? set.delete(v) : set.add(v);
+            b.setAttribute("aria-pressed", String(set.has(v)));
+            render();
+          };
+          host.append(b);
+        }
+      }
+      chips($("groups"), [...new Set(data.entries.map((e) => e.group))], state.groups);
+      chips($("kinds"), Object.keys(data.send_kinds), state.kinds);
+
+      const text = (e) => `${e.cc} ${e.action} ${e.group} ${e.send} ${e.note}`.toLowerCase();
+      // A number matches a CC exactly or a whole number in the text, so
+      // "scene 3" finds Scene 3 and not Scene 10 (CC 30).
+      const matches = (e, t) => /^\d+$/.test(t)
+        ? e.cc === Number(t) || text(e).split(/[^0-9]+/).includes(t)
+        : text(e).includes(t);
+      function render() {
+        const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+        const rows = data.entries
+          .filter((e) => !state.groups.size || state.groups.has(e.group))
+          .filter((e) => !state.kinds.size || state.kinds.has(e.send))
+          .filter((e) => !state.testedOnly || e.tested)
+          .filter((e) => terms.every((t) => matches(e, t)))
+          .sort((a, b) => {
+            const x = a[state.key], y = b[state.key];
+            const c = typeof x === "number" || typeof x === "boolean" ? Number(x) - Number(y) : String(x).localeCompare(String(y));
+            return (c || a.cc - b.cc) * state.dir;
+          });
+        const body = $("rows");
+        body.replaceChildren(...rows.map((e) => {
+          const tr = document.createElement("tr");
+          const td = (cls, content) => {
+            const c = document.createElement("td");
+            if (cls) c.className = cls;
+            if (content instanceof Node) c.append(content); else c.textContent = content;
+            tr.append(c);
+          };
+          td("cc", String(e.cc));
+          td("", e.action);
+          td("", e.group);
+          const k = document.createElement("span");
+          k.className = "kind"; k.textContent = e.send; k.title = e.value;
+          td("", k);
+          td("mc", e.midicaptain);
+          td("note", e.note);
+          td("tested", e.tested ? "✓" : "");
+          return tr;
+        }));
+        $("count").textContent = `${rows.length} of ${data.entries.length}`;
+      }
+
+      $("q").oninput = (ev) => { state.q = ev.target.value; render(); };
+      $("tested-only").onchange = (ev) => { state.testedOnly = ev.target.checked; render(); };
+      for (const th of document.querySelectorAll("th[data-key]")) {
+        th.onclick = () => {
+          state.dir = state.key === th.dataset.key ? -state.dir : 1;
+          state.key = th.dataset.key;
+          for (const o of document.querySelectorAll("th[data-key]")) o.removeAttribute("aria-sort");
+          th.setAttribute("aria-sort", state.dir > 0 ? "ascending" : "descending");
+          render();
+        };
+      }
+      render();
+    </script>
+  </body>
+</html>
