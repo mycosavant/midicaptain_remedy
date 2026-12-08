@@ -7,7 +7,7 @@ import { CMD, PROTO_ERROR, encodeFrame, decodeFrame } from "./frame.js";
 import { encodeConfig, decodeConfig } from "./postcard.js";
 
 /** Wire-protocol version this editor speaks (firmware proto::PROTO_VERSION). */
-export const PROTO_VERSION = 8;
+export const PROTO_VERSION = 9;
 
 /** An ERROR reply from the device, or a protocol-level mismatch. */
 export class ProtocolError extends Error {

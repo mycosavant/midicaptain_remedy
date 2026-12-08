@@ -134,6 +134,31 @@ async fn main(_spawner: Spawner) {
         info!("config self-test: uses_katana_sysex OK");
     }
 
+    // ── 1c. v8 → v9 migration of a real device blob ─────────────────────
+    {
+        // GET_CONFIG payload captured from a v8 device (webapp test fixture).
+        const V8_BLOB: &[u8] = include_bytes!("../../webapp/test/fixtures/device_v8.bin");
+        let migrated = defmt::unwrap!(config::v8::migrate(V8_BLOB));
+        defmt::assert!(migrated.page_count() > 0, "migrated config has no pages");
+        for page in migrated.pages.iter() {
+            for b in page.buttons.iter() {
+                defmt::assert!(
+                    b.press_edge == config::PressEdge::Release
+                        && b.hold_edge == config::HoldEdge::Release
+                        && b.hold_time == 0
+                        && b.on_release == Action::None
+                        && b.on_long_release == Action::None,
+                    "migrated button must take the v8-equivalent defaults"
+                );
+            }
+        }
+        let mut buf = [0u8; config::MAX_SERIALIZED_LEN];
+        let bytes = defmt::unwrap!(config::serialize(&migrated, &mut buf));
+        let back = defmt::unwrap!(config::deserialize(bytes));
+        defmt::assert!(back == migrated, "migrated config v9 round-trip mismatch");
+        info!("config self-test: v8 migration OK ({=usize} pages)", migrated.page_count());
+    }
+
     // ── 2. Flash round-trip ────────────────────────────────────────────
     let mut storage = Storage::new(p.FLASH);
     defmt::unwrap!(storage.store_config(&sample, scratch).await);

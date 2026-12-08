@@ -1,4 +1,4 @@
-// postcard codec for `RuntimeConfig` (proto v8), the byte layout the device
+// postcard codec for `RuntimeConfig` (proto v9), the byte layout the device
 // speaks.
 //
 // Port of encode_config / decode_config in firmware/scripts/cdc_config_client.py,
@@ -13,6 +13,8 @@
 //   RuntimeConfig = varint(n) Page*n  ThruRoutes  varint(n) CycleDef*n
 //   Page          = String name  Button[10]  Binding encoder  Binding expr[2]
 //   Button        = String label  u8 r g b  Action on_press  Action on_long_press  u8 group
+//                   varint PressEdge  varint HoldEdge  u8 hold_time
+//                   Action on_release  Action on_long_release          (v9)
 //   ThruRoutes    = bool usb_to_din, din_to_usb, din_to_din, usb_to_usb
 //   CycleDef      = varint(n) Step*n  varint CycleLong
 //
@@ -24,6 +26,8 @@ import { pushVarint, decodeVarint } from "./varint.js";
 export const PAGE_BUTTONS = 10;
 export const THRU_FIELDS = Object.freeze(["usb_to_din", "din_to_usb", "din_to_din", "usb_to_usb"]);
 export const CYCLE_LONG = Object.freeze(["none", "reset", "reverse"]);
+export const PRESS_EDGE = Object.freeze(["release", "down"]);
+export const HOLD_EDGE = Object.freeze(["release", "threshold"]);
 /** config::SysexCmd, in declaration order. */
 export const SYSEX_CMDS = Object.freeze(["recall_preset", "amp_type", "gain", "volume"]);
 /** config::ContinuousSysex, in declaration order. */
@@ -190,6 +194,12 @@ export function encodeConfig(cfg) {
       encAction(w, b.on_press);
       encAction(w, b.on_long_press);
       w.u8(b.group ?? 0);
+      // v9 timing; a config without these fields gets the v8-equivalent defaults.
+      w.varint(indexOf(PRESS_EDGE, b.press_edge ?? "release", "press edge"));
+      w.varint(indexOf(HOLD_EDGE, b.hold_edge ?? "release", "hold edge"));
+      w.u8(b.hold_time ?? 0);
+      encAction(w, b.on_release ?? { type: "none" });
+      encAction(w, b.on_long_release ?? { type: "none" });
     }
     encBinding(w, p.encoder);
     encBinding(w, p.expr?.[0]);
@@ -315,7 +325,15 @@ export function decodeConfig(data) {
       const on_press = decAction(r);
       const on_long_press = decAction(r);
       const group = r.u8();
-      buttons.push({ label, color, on_press, on_long_press, group });
+      const press_edge = pick(PRESS_EDGE, r.varint(), "press edge");
+      const hold_edge = pick(HOLD_EDGE, r.varint(), "hold edge");
+      const hold_time = r.u8();
+      const on_release = decAction(r);
+      const on_long_release = decAction(r);
+      buttons.push({
+        label, color, on_press, on_long_press, group,
+        press_edge, hold_edge, hold_time, on_release, on_long_release,
+      });
     }
     const encoder = decBinding(r);
     const expr = [decBinding(r), decBinding(r)];

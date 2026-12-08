@@ -92,9 +92,14 @@ mod key {
     pub const LED_BRIGHTNESS: u8 = 0x03;
     /// Packed `min:max` calibration, indexed by pedal (`0` or `1`).
     pub const PEDAL_CAL: [u8; 2] = [0x10, 0x11];
-    /// Serialized user [`crate::config::RuntimeConfig`] (postcard blob). A
-    /// single large value, separate from the scalar settings above.
-    pub const CONFIG: u8 = 0x20;
+    /// A v8-format config blob, written by firmware before proto v9. Read once
+    /// on boot to migrate, then overwritten with an empty value. Never written
+    /// with a config again.
+    pub const CONFIG_V8: u8 = 0x20;
+    /// Serialized user [`crate::config::RuntimeConfig`] (postcard blob, v9+).
+    /// A single large value, separate from the scalar settings above. A new key
+    /// rather than reusing `CONFIG_V8`, so the blob's format is never ambiguous.
+    pub const CONFIG: u8 = 0x21;
 }
 
 /// Recommended scratch-buffer length for [`Storage::store_config`] /
@@ -439,22 +444,50 @@ impl Storage {
     /// or the blob is corrupt/empty. Never fails — intended for the boot path.
     /// `scratch` must be large enough to hold the stored blob
     /// (≥ [`CONFIG_SCRATCH_LEN`]).
+    ///
+    /// If only a v8 config exists (firmware before proto v9), it is migrated:
+    /// decoded, re-stored under the current key, and the old key emptied so
+    /// its 2 KB blob is reclaimed by garbage collection. A failed re-store
+    /// still returns the migrated config; the migration simply repeats next
+    /// boot.
     pub async fn load_config(&mut self, scratch: &mut [u8]) -> RuntimeConfig {
         match self.map.fetch_item::<&[u8]>(scratch, &key::CONFIG).await {
-            Ok(Some(bytes)) => match config::deserialize(bytes) {
-                Ok(cfg) if cfg.page_count() > 0 => cfg,
-                Ok(_) => {
-                    defmt::warn!("storage: stored config has no pages; using default");
-                    RuntimeConfig::default_config()
-                }
-                Err(_) => {
-                    defmt::warn!("storage: stored config corrupt; using default");
-                    RuntimeConfig::default_config()
-                }
-            },
-            Ok(None) => RuntimeConfig::default_config(),
+            Ok(Some(bytes)) => return Self::checked(config::deserialize(bytes)),
+            Ok(None) => {}
             Err(_) => {
                 defmt::warn!("storage: config read failed; using default");
+                return RuntimeConfig::default_config();
+            }
+        }
+        let migrated = match self.map.fetch_item::<&[u8]>(scratch, &key::CONFIG_V8).await {
+            Ok(Some(bytes)) if !bytes.is_empty() => config::v8::migrate(bytes),
+            Ok(_) => return RuntimeConfig::default_config(),
+            Err(_) => {
+                defmt::warn!("storage: v8 config read failed; using default");
+                return RuntimeConfig::default_config();
+            }
+        };
+        let cfg = Self::checked(migrated);
+        if self.store_config(&cfg, scratch).await.is_ok() {
+            let empty: &[u8] = &[];
+            if self.map.store_item(scratch, &key::CONFIG_V8, &empty).await.is_err() {
+                defmt::warn!("storage: could not clear the v8 config key");
+            }
+            defmt::info!("storage: migrated v8 config to v9");
+        }
+        cfg
+    }
+
+    /// Accept a decoded config only if it has at least one page.
+    fn checked(decoded: Result<RuntimeConfig, config::ConfigError>) -> RuntimeConfig {
+        match decoded {
+            Ok(cfg) if cfg.page_count() > 0 => cfg,
+            Ok(_) => {
+                defmt::warn!("storage: stored config has no pages; using default");
+                RuntimeConfig::default_config()
+            }
+            Err(_) => {
+                defmt::warn!("storage: stored config corrupt; using default");
                 RuntimeConfig::default_config()
             }
         }

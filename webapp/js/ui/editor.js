@@ -11,6 +11,7 @@ import { keyName, eventToHid } from "./keys.js";
 import {
   SLOT_NAMES, BOARD_LAYOUT, KATANA, MEDIA_KEYS, THRU_FIELDS, CYCLE_LONG,
   MAX_PAGES, MAX_GROUPS, MAX_CYCLES, MAX_STEPS, LABEL_CAP, NAME_CAP,
+  ACTION_SLOTS, DEFAULT_HOLD_MS, HOLD_UNIT_MS, holdMs, emptyButton,
   byteLen, truncateToBytes, emptyPage, defaultAction, defaultStep, setPressAction,
   duplicatePage, compactCycles, cycleRefs, describeAction, describeStep, validateConfig,
   normalizeConfig, clone,
@@ -226,8 +227,8 @@ export function mountEditor(root, store, sync) {
           edit((c) => {
             const p = emptyPage(`PAGE ${c.pages.length + 1}`);
             // New pages get page navigation on UP/DOWN so you can't strand yourself.
-            p.buttons[8] = { label: "NEXT", color: [0, L, L], on_press: { type: "page_next" }, on_long_press: { type: "none" }, group: 0 };
-            p.buttons[9] = { label: "PREV", color: [0, L, L], on_press: { type: "page_prev" }, on_long_press: { type: "none" }, group: 0 };
+            p.buttons[8] = { ...emptyButton(), label: "NEXT", color: [0, L, L], on_press: { type: "page_next" } };
+            p.buttons[9] = { ...emptyButton(), label: "PREV", color: [0, L, L], on_press: { type: "page_prev" } };
             c.pages.push(p);
           });
           store.select({ page: store.config.pages.length - 1, button: 0 });
@@ -261,8 +262,8 @@ export function mountEditor(root, store, sync) {
           el("span", { class: "fs-led", style: `--led:${displayHex(b.color)}` }),
           el("span", { class: "fs-slot" }, SLOT_NAMES[bi], b.group ? el("span", { class: "fs-group", title: `Radio group ${b.group}` }, `G${b.group}`) : null),
           el("span", { class: "fs-label" }, b.label || " "),
-          el("span", { class: "fs-tap" }, tap || "—"),
-          hold ? el("span", { class: "fs-hold" }, "hold: ", hold) : null,
+          el("span", { class: "fs-tap" }, b.press_edge === "down" && !holdIgnored ? el("span", { class: "fs-edge", title: "Fires the moment the switch goes down" }, "↓ ") : null, tap || "—"),
+          hold ? el("span", { class: "fs-hold" }, b.hold_edge === "threshold" ? "hold (instant): " : "hold: ", hold) : null,
         ),
       );
     }
@@ -300,7 +301,7 @@ export function mountEditor(root, store, sync) {
             c.pages.splice(pageIdx, 1);
             compactCycles(c);
             // Keep "go to page" targets pointing at the same pages.
-            for (const pg of c.pages) for (const b of pg.buttons) for (const slot of ["on_press", "on_long_press"]) {
+            for (const pg of c.pages) for (const b of pg.buttons) for (const slot of ACTION_SLOTS) {
               const a = b[slot];
               if (a.type === "page_change" && a.page > pageIdx) a.page--;
               else if (a.type === "page_change" && a.page === pageIdx) b[slot] = { type: "none" };
@@ -345,7 +346,7 @@ export function mountEditor(root, store, sync) {
     edit((c) => {
       const [p] = c.pages.splice(from, 1);
       c.pages.splice(to, 0, p);
-      for (const pg of c.pages) for (const b of pg.buttons) for (const slot of ["on_press", "on_long_press"]) {
+      for (const pg of c.pages) for (const b of pg.buttons) for (const slot of ACTION_SLOTS) {
         const a = b[slot];
         if (a.type !== "page_change") continue;
         if (a.page === from) a.page = to;
@@ -399,8 +400,10 @@ export function mountEditor(root, store, sync) {
     );
 
     // Tap
+    const momentary = b.on_press.type === "cc" && b.on_press.value === "momentary";
     const tapBox = el("fieldset", { class: "action" }, el("legend", {}, "Press"));
-    tapBox.append(actionEditor("tap", b.on_press, true));
+    tapBox.append(actionEditor("tap", "on_press", b.on_press));
+    if (b.on_press.type !== "none" && !momentary) tapBox.append(pressTiming(b));
     R.inspector.append(tapBox);
 
     if (b.on_press.type === "cycle") R.inspector.append(cycleEditor(b.on_press.index));
@@ -408,14 +411,31 @@ export function mountEditor(root, store, sync) {
     // Hold
     const holdBox = el("fieldset", { class: "action" }, el("legend", {}, "Hold (long press)"));
     const cyc = b.on_press.type === "cycle" ? cfg.cycles[b.on_press.index] : null;
-    if (b.on_press.type === "cc" && b.on_press.value === "momentary") {
-      holdBox.append(el("p", { class: "hint" }, "Momentary switches send on press and release, so they have no hold action."));
-    } else if (cyc && cyc.long !== "none") {
-      holdBox.append(el("p", { class: "hint" }, "Hold is used by the multi-state switch (see above)."));
+    const cycleHold = cyc && cyc.long !== "none";
+    if (momentary) {
+      holdBox.append(el("p", { class: "hint" }, "Momentary switches send on press and release, so they have no hold or release actions."));
     } else {
-      holdBox.append(actionEditor("hold", b.on_long_press, false));
+      if (cycleHold) holdBox.append(el("p", { class: "hint" }, "Hold is used by the multi-state switch (see above)."));
+      else holdBox.append(actionEditor("hold", "on_long_press", b.on_long_press));
+      if (cycleHold || b.on_long_press.type !== "none" || b.on_long_release.type !== "none") holdBox.append(holdTiming(b));
     }
     R.inspector.append(holdBox);
+
+    // Release actions (OEM short_up / long_up)
+    if (!momentary) {
+      const used = b.on_release.type !== "none" || b.on_long_release.type !== "none";
+      const relBox = el("details", { class: "action release", open: used || openRelease },
+        el("summary", {}, "On release", used ? "" : el("span", { class: "hint" }, " (optional)")));
+      relBox.addEventListener("toggle", () => (openRelease = relBox.open));
+      relBox.append(
+        el("p", { class: "hint" }, "Extra messages sent when you lift your foot, on top of the press and hold actions."),
+        el("h4", {}, "After a short press"),
+        actionEditor("rel", "on_release", b.on_release),
+        el("h4", {}, "After a hold"),
+        actionEditor("lrel", "on_long_release", b.on_long_release),
+      );
+      R.inspector.append(relBox);
+    }
 
     // Radio group
     const members = (g) => page().buttons.map((x, i) => ({ x, i })).filter(({ x, i }) => g && x.group === g && i !== bi);
@@ -435,10 +455,49 @@ export function mountEditor(root, store, sync) {
     );
   }
 
-  /** Editor for a press/hold action. `slot` is "tap" or "hold". */
-  function actionEditor(slot, a, isTap) {
+  /** When the tap action fires. */
+  function pressTiming(b) {
+    const hasHold = b.on_long_press.type !== "none" || (b.on_press.type === "cycle" && store.config.cycles[b.on_press.index]?.long !== "none");
+    return el("div", { class: "timing" },
+      field("Sends", select({
+        fk: "press_edge", value: b.press_edge,
+        options: [["release", "When you lift your foot"], ["down", "The moment you press"]],
+        onValue: (v) => editBtn("press_edge", (x) => (x.press_edge = v), "full"),
+      })),
+      el("small", { class: "hint" }, b.press_edge === "down"
+        ? (hasHold ? "No delay. Holding the switch sends this and then the hold action." : "No delay.")
+        : (hasHold ? "Waits for you to lift your foot, so a hold can send something else instead." : "Sends when you lift your foot. Pick \u201cthe moment you press\u201d for no delay.")),
+    );
+  }
+
+  /** When the hold action fires, and how long a hold is. */
+  function holdTiming(b) {
+    return el("div", { class: "timing" },
+      field("Sends", select({
+        fk: "hold_edge", value: b.hold_edge,
+        options: [["release", "When you lift your foot"], ["threshold", "As soon as the hold time is up"]],
+        onValue: (v) => editBtn("hold_edge", (x) => (x.hold_edge = v), "full"),
+      })),
+      el("div", { class: "row wrap" },
+        field("Hold time (ms)", intInput({
+          fk: "hold_ms", value: holdMs(b), min: 100, max: 255 * HOLD_UNIT_MS, width: "6em",
+          onValue: (v) => editBtn("hold_ms", (x) => {
+            const t = Math.round(v / HOLD_UNIT_MS);
+            x.hold_time = t * HOLD_UNIT_MS === DEFAULT_HOLD_MS ? 0 : t;
+          }),
+        })),
+      ),
+    );
+  }
+
+  /**
+   * Editor for one of a button's action slots. `slot` keys its inputs for
+   * focus restore; `field_` is the button field it edits. Multi-state and
+   * momentary only make sense in the tap slot.
+   */
+  function actionEditor(slot, field_, a) {
     const box = el("div", { class: "action-body" });
-    const field_ = isTap ? "on_press" : "on_long_press";
+    const isTap = field_ === "on_press";
     const groups = isTap ? TAP_GROUPS : TAP_GROUPS.filter(([g]) => g !== "States");
     const key = (k) => `${slot}.${k}`;
     const set = (fn, kind = "light") => editBtn(key("v"), (b) => fn(b[field_]), kind);
@@ -452,7 +511,7 @@ export function mountEditor(root, store, sync) {
           const error = setPressAction(c, b, next);
           return error ? { error } : undefined;
         }
-        b.on_long_press = next;
+        b[field_] = next;
       }),
     }));
 
@@ -463,7 +522,7 @@ export function mountEditor(root, store, sync) {
         row.append(
           field("CC number", intInput({ fk: key("cc"), value: a.cc, min: 0, max: 127, onValue: (v) => set((x) => (x.cc = v)) })),
           field("Behaviour", select({
-            fk: key("mode"), value: mode, options: CC_MODES.map(([v, l]) => [v, l]),
+            fk: key("mode"), value: mode, options: CC_MODES.filter(([v]) => isTap || v !== "momentary").map(([v, l]) => [v, l]),
             onValue: (m) => set((x) => {
               const cur = typeof x.value === "number" ? x.value : typeof x.value === "object" ? x.value.trigger : 127;
               x.value = m === "fixed" ? cur : m === "trigger" ? { trigger: cur } : m;
@@ -620,6 +679,7 @@ export function mountEditor(root, store, sync) {
 
   // ── switch clipboard ──
   let clipboard = null;
+  let openRelease = false;
   function copySwitch() {
     const b = clone(btn());
     clipboard = { button: b, cycle: b.on_press.type === "cycle" ? clone(store.config.cycles[b.on_press.index]) : null };
@@ -643,7 +703,7 @@ export function mountEditor(root, store, sync) {
   }
   function clearSwitch() {
     edit((c) => {
-      c.pages[store.page].buttons[store.button] = { label: "", color: [0, 0, 0], on_press: { type: "none" }, on_long_press: { type: "none" }, group: 0 };
+      c.pages[store.page].buttons[store.button] = emptyButton();
       compactCycles(c);
     });
   }

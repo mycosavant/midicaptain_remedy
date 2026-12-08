@@ -27,6 +27,10 @@
 
 /// Protocol version, sent in `HELLO`. Bump on any breaking wire change.
 ///
+/// v9: `config::OwnedButton` gained per-switch trigger timing, appended after
+/// `group`: `press_edge`, `hold_edge`, `hold_time` (10 ms units, 0 = 500 ms),
+/// `on_release`, `on_long_release`. A v8 blob no longer round-trips; the
+/// stored config is migrated on boot (`storage::Storage::load_config`).
 /// v8: `config::Action` gained the `TapTempo` variant (tap-tempo → Katana
 /// delay-time SysEx), appended after `Hid`. A v7 blob can't use it, but the
 /// discriminant space changed, so the version bumps to keep the webapp codec in
@@ -55,7 +59,7 @@
 /// v2: `config::RuntimeConfig` gained the `midi_thru` field (appended after
 /// `pages`), so a v1 config blob no longer round-trips — a breaking change to
 /// the GET/SET payload format.
-pub const PROTO_VERSION: u8 = 8;
+pub const PROTO_VERSION: u8 = 9;
 
 /// Largest config payload we carry — the postcard `RuntimeConfig` blob ceiling
 /// ([`config::MAX_SERIALIZED_LEN`]). Deriving it (rather than hardcoding) keeps

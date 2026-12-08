@@ -91,7 +91,7 @@ fn fill_name() -> config::PageName {
 }
 
 /// Worst-case config: [`config::MAX_PAGES`] pages, every name/label at its cap,
-/// the largest `Action` variant on both press slots — the biggest blob the model
+/// the largest `Action` variant in all four action slots — the biggest blob the model
 /// can produce, hence the hardest case for the settings store's scan buffer.
 fn max_config() -> RuntimeConfig {
     // Both action slots use the *largest* `Action` variant — `Hid(Consumer { usage
@@ -103,6 +103,11 @@ fn max_config() -> RuntimeConfig {
         on_press: Action::Hid(HidReport::Consumer { usage: u16::MAX }),
         on_long_press: Action::Hid(HidReport::Consumer { usage: u16::MAX }),
         group: config::MAX_GROUPS as u8,
+        press_edge: config::PressEdge::Down,
+        hold_edge: config::HoldEdge::Threshold,
+        hold_time: u8::MAX,
+        on_release: Action::Hid(HidReport::Consumer { usage: u16::MAX }),
+        on_long_release: Action::Hid(HidReport::Consumer { usage: u16::MAX }),
     };
     let page = OwnedPage {
         name: fill_name(),
