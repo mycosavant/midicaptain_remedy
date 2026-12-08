@@ -23,55 +23,15 @@ changes, and it reloads the rig you started on when it's done.
 """
 
 import argparse
-import json
 import sys
-import time
-import urllib.request
+
+import headrush_api as hr
+from headrush_api import RIGS
 
 PRESET = "MC RIG {n}"
 MAX_RIGS = 8
 CHANNEL = 1  # the Core's MIDI Out channel; the MIDI Captain listens on all
-
-
-class Core:
-    def __init__(self, host):
-        self.base = f"http://{host}/api/v1"
-
-    def _req(self, method, path, body=None):
-        data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(self.base + path, data=data, method=method,
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            raw = r.read()
-        return json.loads(raw) if raw else None
-
-    def get(self, obj):
-        return self._req("GET", f"/object-properties{obj}")
-
-    def put(self, obj, props):
-        self._req("PUT", f"/object-properties{obj}", props)
-
-    def call(self, obj, method, *args):
-        return self._req("POST", f"/object-method{obj}/{method}", {"arguments": list(args)})["methodReturnValue"]
-
-
-RIGS, RIG, MIDI_OUT = "/Evil/API/Rigs", "/Evil/Engine/Patch/Rig", "/Evil/Engine/MIDIOutCtrl"
-
-
-def rig_index(core):
-    v = core.get(RIGS)
-    return {name: (rid, sr) for name, rid, sr in zip(v["RigNames"], v["RigIds"], v["RigSrIds"])}
-
-
-def load(core, rigs, name):
-    rid, sr = rigs[name]
-    if not core.call(RIGS, "loadRigConfirm", rid, sr):
-        raise SystemExit(f"The Core refused to load {name!r}.")
-    for _ in range(50):  # loading is asynchronous
-        if core.get(RIGS)["loadedName"] == name:
-            return
-        time.sleep(0.1)
-    raise SystemExit(f"Timed out loading {name!r}.")
+RIG, MIDI_OUT = "/Evil/Engine/Patch/Rig", "/Evil/Engine/MIDIOutCtrl"
 
 
 def ensure_preset(core, n):
@@ -95,7 +55,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="show rigs and their MIDI PROG numbers")
     ap.add_argument("--core", default="headrushcore.local", help="Core address (default headrushcore.local)")
     args = ap.parse_args()
-    core = Core(args.core)
+    core = hr.Core(args.core)
 
     if args.list:
         v = core.get(RIGS)
@@ -105,7 +65,7 @@ def main():
     if not args.rigs or len(args.rigs) > MAX_RIGS:
         ap.error(f"name 1 to {MAX_RIGS} rigs")
 
-    rigs = rig_index(core)
+    rigs = hr.rig_index(core)
     missing = [r for r in args.rigs if r not in rigs]
     if missing:
         raise SystemExit(f"No rig named {', '.join(map(repr, missing))}. Try --list.")
@@ -116,7 +76,7 @@ def main():
 
     try:
         for n, name in enumerate(args.rigs, start=1):
-            load(core, rigs, name)
+            hr.load(core, name)
             if args.unlink:
                 core.put(RIGS, {"loadedProgMIDICC": -1})
                 core.put(RIG, {"MIDIOut": "--"})
@@ -137,7 +97,7 @@ def main():
             print(f"{name}: {what}")
     finally:
         if start in rigs and core.get(RIGS)["loadedName"] != start:
-            load(core, rigs, start)
+            hr.load(core, start)
 
 
 if __name__ == "__main__":
