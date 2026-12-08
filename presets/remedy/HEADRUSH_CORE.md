@@ -19,9 +19,21 @@ for yours if it differs.
 1. MIDI Captain **MIDI OUT** (5-pin) to Core **MIDI IN**.
 2. On the Core, Global Settings > MIDI: **MIDI Channel** Omni (or the MIDI
    Captain's channel), **Prog Change: Recv** on.
-3. For the RIGS page: on each rig you want there, set **MIDI PROG** 1-8 in its
-   Hardware Assign screen. Program Change 0 loads the rig set to 1, and so on.
-   Rigs without a number can still be reached with NEXT RIG / PREV RIG.
+3. For the RIGS page, link up to eight rigs from a PC on the same network
+   (Global Settings > HeadRush Remote on):
+
+   ```
+   python presets/remedy/headrush_rig_link.py "Clean" "Crunch" "Lead"
+   ```
+
+   The n-th rig becomes RIG n: the script sets its MIDI PROG number so RIG n
+   loads it, and attaches a MIDI Out preset ("MC RIG n") that sends Program
+   Change n-1 whenever the rig loads. `--unlink` undoes it; `--list` shows
+   the rig names. Rigs that aren't linked are still reachable with NEXT RIG /
+   PREV RIG.
+4. Optional, for rig tracking: a second cable from the Core's **MIDI OUT** to
+   the MIDI Captain's **MIDI IN**. Then the RIGS page lights the rig that's
+   actually loaded, even when you change it on the Core itself.
 
 ## Layout
 
@@ -62,8 +74,12 @@ expression pedal).
   MIDI Captain can't show it. DRUMS, LOOPER and TUNER are open/close toggles: if
   you also open those screens on the Core itself, a press may close one instead
   of opening it.
-- Rig LEDs on the RIGS page show the last one picked on the MIDI Captain, not
-  a change made on the Core.
+- Without the second cable (Core MIDI OUT to MIDI Captain MIDI IN), rig LEDs on
+  the RIGS page show the last one picked on the MIDI Captain, not a change made
+  on the Core. With it, linked rigs light up however they were loaded.
+- The Core's own "Prog Change: Send" setting sent nothing on rig changes in
+  testing (software 5.2.0), whether the rig was loaded over MIDI, the web API,
+  or with no MIDI channel set. The per-rig MIDI Out preset is what works.
 - Scenes only do something if the loaded rig has scenes programmed on the Core.
   Each scene CC flips that scene on or off, and several can be on at once, so
   the scene buttons have no radio-group LED.
@@ -80,7 +96,12 @@ rig loads and drum state live, so each can be checked from a PC too):
   change rig and the beat keeps going.
 - [ ] LOOPER opens the looper; record a loop; NEXT RIG keeps it playing.
 - [ ] RIG VIEW returns from the drum and looper screens to the rig view.
-- [ ] RIGS page loads the rigs you numbered 1-8.
+- [x] A linked rig sends its Program Change on load (about 0.4 s after the
+  change), whether loaded over MIDI, from the web editor, or by NEXT/PREV RIG;
+  unlinked rigs send nothing. The API's MIDI PROG value equals the Program
+  Change number (PROG 127 answered PC 127).
+- [ ] RIGS page lights the right rig when it changes on the Core.
+- [ ] RIGS page loads the rigs you linked.
 
 ## Change it
 
