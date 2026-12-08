@@ -5,7 +5,9 @@ controller for a HeadRush Core. It sends plain MIDI CC and Program Change, which
 the Core handles the same way whatever its own screen is showing. That is what
 gets around the Core's drum and looper screens taking over its footswitch hold
 actions: the MIDI Captain's rig buttons keep working while a beat or loop is
-running.
+running. Bench-tested 2026-12-08 on Core software 5.2.0: with the drum screen
+open and a beat playing, NEXT RIG / PREV RIG changed rig four times in a row and
+the beat never stopped.
 
 CC numbers come from the HeadRush Core User Guide v5.2.0, section 4.23
 "External MIDI Control" (the Core this was built against reports software
@@ -39,7 +41,7 @@ UP and DOWN are the same on every page.
 | 2 LOOPER | open/close looper (CC91) | looper start/stop (CC69) |
 | 3 RIG VIEW | Rig footswitch mode (CC97) | Stomp footswitch mode (CC94) |
 | 4 TUNER | open/close tuner (CC92) | |
-| A-D | Scenes 1-4 (CC21-24), lit one at a time | |
+| A-D | Scenes 1-4 (CC21-24) | |
 
 **Page 2, HR DRUMS**: PLAY/STOP (42), FILL (43), BRIDGE (44), OUTRO (45),
 MUTE (46), ACCENT (47), STYLE + (35; hold = style −, 34), TAP (64; hold =
@@ -60,18 +62,22 @@ expression pedal).
   MIDI Captain can't show it. DRUMS, LOOPER and TUNER are open/close toggles: if
   you also open those screens on the Core itself, a press may close one instead
   of opening it.
-- Scene and rig LEDs show the last one picked on the MIDI Captain, not a change
-  made on the Core.
-- Untested on the bench so far: whether RIG VIEW (CC97) leaves the drum/looper
-  screens, and whether a rig change keeps the drums and loop playing. See below.
+- Rig LEDs on the RIGS page show the last one picked on the MIDI Captain, not
+  a change made on the Core.
+- Scenes only do something if the loaded rig has scenes programmed on the Core.
+  Each scene CC flips that scene on or off, and several can be on at once, so
+  the scene buttons have no radio-group LED.
+- Not yet tested: whether a rig change keeps a looper loop playing, and whether
+  RIG VIEW (CC97) leaves the drum/looper screens. See below.
 
 ## Bench checklist
 
 With the cable in, these confirm the open questions (the Core's web API shows
 rig loads and drum state live, so each can be checked from a PC too):
 
-- [ ] DRUMS opens the drum screen; hold starts the beat.
-- [ ] With the beat playing, NEXT RIG changes rig and the beat keeps going.
+- [x] DRUMS opens and closes the drum screen.
+- [x] With the drum screen open and the beat playing, NEXT RIG / PREV RIG
+  change rig and the beat keeps going.
 - [ ] LOOPER opens the looper; record a loop; NEXT RIG keeps it playing.
 - [ ] RIG VIEW returns from the drum and looper screens to the rig view.
 - [ ] RIGS page loads the rigs you numbered 1-8.
