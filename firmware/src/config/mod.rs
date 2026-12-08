@@ -171,6 +171,36 @@ pub enum CycleLong {
     Reverse,
 }
 
+/// When a button's short-press action ([`OwnedButton::on_press`]) fires.
+///
+/// NOTE: serde keys variants by position — append only.
+#[derive(Clone, Copy, PartialEq, Eq, Default, defmt::Format, serde::Serialize, serde::Deserialize)]
+pub enum PressEdge {
+    /// On release, and only if the switch was not held past its hold time (or
+    /// the button has no hold action). This is what lets one switch carry both
+    /// a press and a hold, at the cost of firing when the foot lifts.
+    #[default]
+    Release,
+    /// The moment the switch goes down. If the button also has a hold action,
+    /// a hold fires both: the press immediately, the hold later.
+    Down,
+}
+
+/// When a button's hold action ([`OwnedButton::on_long_press`]) fires.
+///
+/// NOTE: serde keys variants by position — append only.
+#[derive(Clone, Copy, PartialEq, Eq, Default, defmt::Format, serde::Serialize, serde::Deserialize)]
+pub enum HoldEdge {
+    /// On release, if the switch was held at least the hold time.
+    #[default]
+    Release,
+    /// As soon as the hold time is reached, while the switch is still down.
+    Threshold,
+}
+
+/// Default hold time when [`OwnedButton::hold_time`] is `0`.
+pub const DEFAULT_HOLD_MS: u16 = 500;
+
 /// What a button does when triggered. Port of the action types in
 /// `remedy/lib/events.py::Action.from_config`.
 #[derive(Clone, Copy, PartialEq, Eq, defmt::Format, serde::Serialize, serde::Deserialize)]
@@ -702,6 +732,7 @@ pub const NAME_CAP: usize = 16;
 /// - `Vec<OwnedPage, MAX_PAGES>` → 1-byte length varint (`MAX_PAGES ≤ 127`) + pages
 /// - `OwnedPage`  → `PageName` (1-byte len + `NAME_CAP`) + `[OwnedButton; PAGE_BUTTONS]` + 3 × `ContinuousBinding` (encoder + `expr[2]`)
 /// - `OwnedButton`→ `Label` (1-byte len + `LABEL_CAP`) + `LedColor` (3) + 2 × `Action` + `group` (1)
+///   + `press_edge`/`hold_edge` (1 each) + `hold_time` (1) + 2 × `Action` (release actions)
 /// - `Action`     → 1-byte discriminant + ≤4-byte payload (`Hid(Consumer{ usage: u16 })`)
 /// - `ContinuousBinding` → 1-byte discriminant + ≤1-byte payload (`MidiCc(u8)`)
 /// - `ThruRoutes` → 4 × `bool` (1 byte each)
@@ -715,8 +746,15 @@ pub const MAX_SERIALIZED_LEN: usize = {
     // (`MidiCc { cc, CcValue::Fixed }` = 3; `Cycle(u8)` = 1; both smaller.)
     const ACTION_MAX: usize = 1 + 4;
     // String<N> postcard-encodes as a 1-byte length (N ≤ 127) followed by N bytes.
-    const BUTTON_MAX: usize =
-        (1 + LABEL_CAP) + 3 /* LedColor r,g,b */ + 2 * ACTION_MAX + 1 /* group u8 */;
+    // v9 appends press_edge + hold_edge (1 each), hold_time (u8), and the two
+    // release actions.
+    const BUTTON_MAX: usize = (1 + LABEL_CAP)
+        + 3 /* LedColor r,g,b */
+        + 2 * ACTION_MAX
+        + 1 /* group u8 */
+        + 2 /* press_edge, hold_edge */
+        + 1 /* hold_time u8 */
+        + 2 * ACTION_MAX /* on_release, on_long_release */;
     // `ContinuousBinding`: disc(1) + largest payload. `MidiCc(u8)` = 1 and
     // `Sysex(ContinuousSysex)` = sub-disc(1); both 1 → 2 bytes total.
     const BINDING_MAX: usize = 1 + 1;
@@ -753,6 +791,29 @@ pub struct OwnedButton {
     /// [`crate::proto::PROTO_VERSION`] is bumped alongside it. Only append; never
     /// reorder.
     pub group: u8,
+    /// When [`Self::on_press`] fires. Appended in v9, like everything below.
+    pub press_edge: PressEdge,
+    /// When [`Self::on_long_press`] fires.
+    pub hold_edge: HoldEdge,
+    /// Hold time in 10 ms units; `0` means [`DEFAULT_HOLD_MS`]. See
+    /// [`Self::hold_ms`].
+    pub hold_time: u8,
+    /// Extra action on release after a short press (OEM `short_up`). Fires in
+    /// addition to `on_press`, whatever its edge.
+    pub on_release: Action,
+    /// Extra action on release after a hold (OEM `long_up`). Fires in addition
+    /// to `on_long_press`, whatever its edge.
+    pub on_long_release: Action,
+}
+
+impl OwnedButton {
+    /// The hold threshold in milliseconds.
+    pub fn hold_ms(&self) -> u16 {
+        match self.hold_time {
+            0 => DEFAULT_HOLD_MS,
+            t => t as u16 * 10,
+        }
+    }
 }
 
 /// One page — owned (runtime/user) form of [`Page`].
@@ -846,6 +907,11 @@ impl OwnedButton {
             on_press: b.on_press,
             on_long_press: b.on_long_press,
             group: b.group,
+            press_edge: PressEdge::Release,
+            hold_edge: HoldEdge::Release,
+            hold_time: 0,
+            on_release: Action::None,
+            on_long_release: Action::None,
         }
     }
 }
@@ -924,7 +990,7 @@ impl RuntimeConfig {
     }
 
     /// `true` if the loaded config drives a Katana over SysEx by *any* path: a
-    /// button [`Action::Sysex`] (short or long press), a continuous
+    /// button [`Action::Sysex`] (in any of its four action slots), a continuous
     /// [`ContinuousBinding::Sysex`] on the encoder or an expression pedal, or a
     /// [`StepAction::Sysex`] cycle step. Gates the boot-time device-state query +
     /// editor mode (`app::device_query_task`): there's no point talking Roland
@@ -940,7 +1006,9 @@ impl RuntimeConfig {
     pub fn uses_katana_sysex(&self) -> bool {
         let page_uses = |p: &OwnedPage| {
             p.buttons.iter().any(|b| {
-                matches!(b.on_press, Action::Sysex(_)) || matches!(b.on_long_press, Action::Sysex(_))
+                [b.on_press, b.on_long_press, b.on_release, b.on_long_release]
+                    .iter()
+                    .any(|a| matches!(a, Action::Sysex(_)))
             }) || matches!(p.encoder, ContinuousBinding::Sysex(_))
                 || p.expr.iter().any(|e| matches!(e, ContinuousBinding::Sysex(_)))
         };
@@ -978,4 +1046,72 @@ pub fn serialize<'a>(cfg: &RuntimeConfig, buf: &'a mut [u8]) -> Result<&'a [u8],
 /// Deserialize a config from a postcard blob.
 pub fn deserialize(bytes: &[u8]) -> Result<RuntimeConfig, ConfigError> {
     postcard::from_bytes(bytes).map_err(|_| ConfigError::Deserialize)
+}
+
+/// The v8 (proto 8) config layout, kept only to migrate a config stored by
+/// older firmware. v8 buttons lack the trailing trigger-timing fields; every
+/// other type is unchanged, so they are reused as-is.
+pub mod v8 {
+    use super::{
+        Action, ContinuousBinding, CycleDef, HoldEdge, Label, LedColor, OwnedButton, OwnedPage,
+        PageName, PressEdge, RuntimeConfig, ThruRoutes, MAX_CYCLES, MAX_PAGES, PAGE_BUTTONS,
+    };
+
+    #[derive(serde::Deserialize)]
+    struct Button {
+        label: Label,
+        color: LedColor,
+        on_press: Action,
+        on_long_press: Action,
+        group: u8,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Page {
+        name: PageName,
+        buttons: [Button; PAGE_BUTTONS],
+        encoder: ContinuousBinding,
+        expr: [ContinuousBinding; 2],
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Config {
+        pages: heapless::Vec<Page, MAX_PAGES>,
+        midi_thru: ThruRoutes,
+        cycles: heapless::Vec<CycleDef, MAX_CYCLES>,
+    }
+
+    /// Decode a v8 blob into the current model. The new fields take their
+    /// defaults, which reproduce v8 behaviour exactly (both actions on
+    /// release, 500 ms hold, no release actions).
+    pub fn migrate(bytes: &[u8]) -> Result<RuntimeConfig, super::ConfigError> {
+        let old: Config = postcard::from_bytes(bytes).map_err(|_| super::ConfigError::Deserialize)?;
+        let mut pages = heapless::Vec::new();
+        for p in old.pages {
+            let page = OwnedPage {
+                name: p.name,
+                buttons: p.buttons.map(|b| OwnedButton {
+                    label: b.label,
+                    color: b.color,
+                    on_press: b.on_press,
+                    on_long_press: b.on_long_press,
+                    group: b.group,
+                    press_edge: PressEdge::Release,
+                    hold_edge: HoldEdge::Release,
+                    hold_time: 0,
+                    on_release: Action::None,
+                    on_long_release: Action::None,
+                }),
+                encoder: p.encoder,
+                expr: p.expr,
+            };
+            // Same MAX_PAGES cap on both sides, so this cannot overflow.
+            let _ = pages.push(page);
+        }
+        Ok(RuntimeConfig {
+            pages,
+            midi_thru: old.midi_thru,
+            cycles: old.cycles,
+        })
+    }
 }

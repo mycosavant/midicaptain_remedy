@@ -16,12 +16,14 @@
 //! influences it only by sending events to [`router_task`].
 
 use defmt::warn;
-use embassy_futures::select::{select, select4, Either, Either4};
+use embassy_futures::select::{select, select3, select4, Either, Either3, Either4};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::{Channel, Receiver, Sender};
 use embassy_time::{Duration, Instant, Timer};
 
-use crate::config::{self, Action, CcValue, CycleLong, RuntimeConfig, StepAction, SysexCmd};
+use crate::config::{
+    self, Action, CcValue, CycleLong, HoldEdge, PressEdge, RuntimeConfig, StepAction, SysexCmd,
+};
 use crate::events::{
     ButtonEvent, Cell, CellState, DisplayCmd, EncoderEvent, ExprEvent, LedColor, LedFrame, MidiCmd,
     MidiRx,
@@ -199,8 +201,10 @@ pub struct Router {
     /// Cleared on page change + config apply, like [`Self::toggles`]. Local —
     /// not driven by inbound MIDI.
     cycle_active: [Option<u8>; config::PAGE_BUTTONS],
-    /// Press timestamps for footswitch long-press detection, per switch index.
-    press_at: [Option<Instant>; buttons::COUNT],
+    /// Per-switch state while a footswitch is held down in performance mode:
+    /// long-press detection and trigger timing. `None` = not held (or the press
+    /// was cancelled by a config swap).
+    held: [Option<Held>; buttons::COUNT],
     /// For [`CcValue::Momentary`]: the CC a held switch is driving (sent `127`
     /// on press), so its release can send `0`. `None` = not momentary-held.
     momentary_active: [Option<u8>; buttons::COUNT],
@@ -258,7 +262,7 @@ impl Router {
             dev_preset: None,
             device_backed,
             cycle_active: [None; config::PAGE_BUTTONS],
-            press_at: [None; buttons::COUNT],
+            held: [None; buttons::COUNT],
             momentary_active: [None; buttons::COUNT],
             enc_press_at: None,
             tap_last: None,
@@ -433,6 +437,13 @@ impl Router {
     // ── input handlers (mode-routed) ───────────────────────────────────
 
     async fn on_button(&mut self, ev: ButtonEvent) {
+        // The release of a press that started in performance mode and switched
+        // mode on its way down or at its hold threshold (e.g. a tuner hold).
+        // It's the same foot lifting, not a new gesture.
+        if !matches!(self.mode, Mode::Performance) && !ev.pressed && self.take_held(ev.index).is_some()
+        {
+            return;
+        }
         match self.mode {
             Mode::Performance => self.on_button_perf(ev),
             // In the menu a footswitch press captures a calibration endpoint.
@@ -460,15 +471,19 @@ impl Router {
         }
     }
 
-    /// Performance-mode footswitch handling: long/short-press action dispatch.
+    /// Performance-mode footswitch handling. Each button has a short action
+    /// (`on_press`, fired on the way down or on a short release per its
+    /// [`PressEdge`]), a hold action (`on_long_press`, fired at the threshold or
+    /// on a long release per its [`HoldEdge`]), and two extra release actions.
+    /// Defaults reproduce the pre-v9 behaviour: both actions on release.
     fn on_button_perf(&mut self, ev: ButtonEvent) {
         let idx = ev.index as usize;
         if idx >= buttons::COUNT {
             return; // defensive: ignore out-of-range indices
         }
         if ev.pressed {
-            // A momentary CC fires on the press edge (127); its release (below)
-            // sends 0. Everything else waits for release to tell long from short.
+            // A momentary CC is edge-driven: 127 on the press, 0 on the
+            // release, nothing else (no hold, no timing options).
             if let Action::MidiCc { cc, value: CcValue::Momentary } =
                 self.current_page().buttons[idx].on_press
             {
@@ -476,68 +491,182 @@ impl Router {
                 self.momentary_active[idx] = Some(cc);
                 self.send_cc(cc, 127);
                 self.refresh();
+                return;
             }
-            self.press_at[idx] = Some(Instant::now());
+            self.held[idx] = Some(Held {
+                at: Instant::now(),
+                page: self.page as u8,
+                long_fired: false,
+            });
+            if self.current_page().buttons[idx].press_edge == PressEdge::Down {
+                self.fire_short(idx, true);
+            }
             return;
         }
-        // Released. A held momentary completes here (send 0) and short-circuits
-        // the long/short dispatch entirely.
+
         if let Some(cc) = self.momentary_active[idx].take() {
-            self.press_at[idx] = None;
+            self.held[idx] = None;
             self.send_cc(cc, 0);
             self.refresh(); // cell reverts to idle now that it's released
             return;
         }
-        // Otherwise: pick long- vs short-press by held duration. Dispatching
-        // on release is what lets a single switch carry both actions.
-        let long = self.press_at[idx]
-            .take()
-            .map(|t| Instant::now().saturating_duration_since(t) >= LONG_PRESS)
-            .unwrap_or(false);
-        // Read the button's bindings + clone its label out of the
-        // (immutably-borrowed) config *before* any `&mut self` call — the owned
-        // label means no config borrow is held across the mutable dispatch.
-        let (on_press, on_long_press, label, group) = {
-            let btn = &self.current_page().buttons[idx];
-            (btn.on_press, btn.on_long_press, btn.label.clone(), btn.group)
+        let Some(h) = self.held[idx].take() else {
+            return; // press was cancelled (config swap) or never seen
         };
-
-        // Cycle buttons are special: the short press advances the cycle; the
-        // long press follows the cycle's `CycleLong` (Reset/Reverse), or — when
-        // the cycle doesn't claim it (`None`, or a bad index) — falls through to
-        // the button's own `on_long_press`.
-        if let Action::Cycle(ci) = on_press {
-            if !long {
-                self.cycle_step(idx, ci, CycleDir::Advance);
-            } else {
-                match self.config.cycle(ci).map(|c| c.long) {
-                    Some(CycleLong::Reset) => self.cycle_step(idx, ci, CycleDir::Reset),
-                    Some(CycleLong::Reverse) => self.cycle_step(idx, ci, CycleDir::Reverse),
-                    _ if on_long_press != Action::None => self.act(idx, on_long_press, label),
-                    _ => {}
-                }
-            }
+        // Pressed on another page (a different switch or an inbound event
+        // changed it mid-press): this button's bindings no longer apply.
+        if h.page as usize != self.page {
             return;
         }
-
-        // Non-cycle: pick long- vs short-press action (dispatching on release is
-        // what lets a single switch carry both).
-        let action = if long && on_long_press != Action::None {
-            on_long_press
-        } else {
-            on_press
+        let (press_edge, hold_ms, on_release, on_long_release, label) = {
+            let b = &self.current_page().buttons[idx];
+            (b.press_edge, b.hold_ms(), b.on_release, b.on_long_release, b.label.clone())
         };
-        // A short press on a grouped button makes it that group's selection
-        // (radio behaviour), deselecting the previous member. Recorded before
-        // dispatch so the repaint (in `act`) reflects the new selection no matter
-        // what the action does. Long-presses don't latch — they fire
-        // `on_long_press` (e.g. tuner / page nav) without changing the group.
-        if !long {
+        let long = Instant::now().saturating_duration_since(h.at)
+            >= Duration::from_millis(hold_ms as u64);
+        if long {
+            // A threshold hold already fired; a release-edge hold fires now.
+            // With no hold action at all, a held release-edge press still
+            // counts as a press (pre-v9 behaviour), but without latching its
+            // radio group, and never for a cycle (whose long press is its own).
+            let is_cycle = matches!(self.current_page().buttons[idx].on_press, Action::Cycle(_));
+            if !h.long_fired && !self.fire_long(idx) && press_edge == PressEdge::Release && !is_cycle {
+                self.fire_short(idx, false);
+            }
+            self.fire_extra(idx, on_long_release, label);
+        } else {
+            if press_edge == PressEdge::Release {
+                self.fire_short(idx, true);
+            }
+            self.fire_extra(idx, on_release, label);
+        }
+    }
+
+    /// Remove and return a switch's held state.
+    fn take_held(&mut self, index: u8) -> Option<Held> {
+        self.held.get_mut(index as usize).and_then(Option::take)
+    }
+
+    /// Fire a button's short action on the current page. A cycle advances; any
+    /// other action dispatches, and `latch_group` makes it its radio group's
+    /// selection.
+    fn fire_short(&mut self, idx: usize, latch_group: bool) {
+        let (on_press, label, group) = {
+            let b = &self.current_page().buttons[idx];
+            (b.on_press, b.label.clone(), b.group)
+        };
+        if let Action::Cycle(ci) = on_press {
+            self.cycle_step(idx, ci, CycleDir::Advance);
+            return;
+        }
+        // Recorded before dispatch so the repaint (in `act`) reflects the new
+        // selection no matter what the action does.
+        if latch_group {
             if let Some(slot) = group_slot(group) {
                 self.group_sel[slot] = Some(idx as u8);
             }
         }
-        self.act(idx, action, label);
+        self.act(idx, on_press, label);
+    }
+
+    /// `true` if a button has something to do on a hold: its `on_long_press`,
+    /// or (for a cycle button) the cycle's own reset/reverse.
+    fn has_long(&self, b: &config::OwnedButton) -> bool {
+        if let Action::Cycle(ci) = b.on_press {
+            if matches!(
+                self.config.cycle(ci).map(|c| c.long),
+                Some(CycleLong::Reset | CycleLong::Reverse)
+            ) {
+                return true;
+            }
+        }
+        b.on_long_press != Action::None
+    }
+
+    /// Fire a button's hold action on the current page. Returns `false` if it
+    /// has none. A cycle's reset/reverse takes precedence over `on_long_press`.
+    fn fire_long(&mut self, idx: usize) -> bool {
+        let (on_press, on_long_press, label) = {
+            let b = &self.current_page().buttons[idx];
+            (b.on_press, b.on_long_press, b.label.clone())
+        };
+        if let Action::Cycle(ci) = on_press {
+            match self.config.cycle(ci).map(|c| c.long) {
+                Some(CycleLong::Reset) => {
+                    self.cycle_step(idx, ci, CycleDir::Reset);
+                    return true;
+                }
+                Some(CycleLong::Reverse) => {
+                    self.cycle_step(idx, ci, CycleDir::Reverse);
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        if on_long_press == Action::None {
+            return false;
+        }
+        self.act(idx, on_long_press, label);
+        true
+    }
+
+    /// Fire one of a button's extra release actions. A cycle reference
+    /// advances that button's cycle; `None` does nothing.
+    fn fire_extra(&mut self, idx: usize, action: Action, label: config::Label) {
+        match action {
+            Action::None => {}
+            Action::Cycle(ci) => self.cycle_step(idx, ci, CycleDir::Advance),
+            _ => self.act(idx, action, label),
+        }
+    }
+
+    /// The earliest moment a held switch with a threshold-edge hold action
+    /// reaches its hold time, or `None` if nothing is waiting on one. Drives
+    /// the timer arm of [`router_task`].
+    fn hold_deadline(&self) -> Option<Instant> {
+        if !matches!(self.mode, Mode::Performance) {
+            return None;
+        }
+        let page = self.current_page();
+        self.held
+            .iter()
+            .zip(page.buttons.iter())
+            .filter_map(|(h, b)| {
+                let h = h.as_ref()?;
+                let waiting = !h.long_fired
+                    && h.page as usize == self.page
+                    && b.hold_edge == HoldEdge::Threshold
+                    && self.has_long(b);
+                waiting.then(|| h.at + Duration::from_millis(b.hold_ms() as u64))
+            })
+            .min()
+    }
+
+    /// Fire every threshold-edge hold whose time has come. Stops early if one
+    /// of them leaves performance mode (e.g. enters the tuner).
+    fn on_hold_deadline(&mut self) {
+        let now = Instant::now();
+        for idx in 0..buttons::COUNT {
+            if !matches!(self.mode, Mode::Performance) {
+                return;
+            }
+            let due = match self.held[idx] {
+                Some(h) if !h.long_fired && h.page as usize == self.page => {
+                    let b = &self.current_page().buttons[idx];
+                    b.hold_edge == HoldEdge::Threshold
+                        && self.has_long(b)
+                        && now.saturating_duration_since(h.at)
+                            >= Duration::from_millis(b.hold_ms() as u64)
+                }
+                _ => false,
+            };
+            if due {
+                if let Some(h) = self.held[idx].as_mut() {
+                    h.long_fired = true;
+                }
+                self.fire_long(idx);
+            }
+        }
     }
 
     /// Dispatch a button action, then give feedback: always repaint (LEDs +
@@ -1175,6 +1304,8 @@ impl Router {
                 self.sync_thru();
                 self.mode = Mode::Performance;
                 self.page = page;
+                // Presses in flight belong to the old bindings.
+                self.held = [None; buttons::COUNT];
                 self.group_sel = group_sel;
                 self.cycle_active = cycle_active;
                 // Keep the device-confirmed cache and re-apply it: the amp's real
@@ -1188,6 +1319,17 @@ impl Router {
             }
         }
     }
+}
+
+/// A footswitch held down in performance mode.
+#[derive(Clone, Copy)]
+struct Held {
+    /// When it went down.
+    at: Instant,
+    /// The page it was pressed on. A release on a different page is ignored.
+    page: u8,
+    /// Its hold action already fired at the threshold.
+    long_fired: bool,
 }
 
 /// Per-button state to keep across a config hot-reload that stays on the same
@@ -1323,10 +1465,11 @@ pub async fn device_query_task(sysex_out: mux::SysExSender, enabled: bool) {
 
 /// Drive the router: select across every input channel, dispatch each event.
 ///
-/// Six inputs, and `embassy_futures` tops out at [`select4`], so the four
-/// hardware channels nest inside an outer [`select`] whose other arm is itself
-/// a `select` over the two low-rate device channels (config-sync requests and
-/// inbound SysEx). All receive futures are cancellation-safe, so the branch
+/// Six inputs plus the hold timer, and `embassy_futures` tops out at
+/// [`select4`], so the four hardware channels nest inside an outer [`select`]
+/// whose other arm is a [`select3`] over the two low-rate device channels
+/// (config-sync requests and inbound SysEx) and the threshold-hold timer
+/// ([`Router::hold_deadline`]). All receive futures are cancellation-safe, so the branch
 /// that doesn't win simply re-arms next iteration with no lost messages.
 #[embassy_executor::task]
 pub async fn router_task(
@@ -1342,6 +1485,14 @@ pub async fn router_task(
     r.sync_thru(); // publish the config's MIDI-thru routes to the mux
     r.sync_backlight(); // apply the persisted display brightness to the PWM backlight
     loop {
+        // Fires when a threshold-edge hold is due; never resolves otherwise.
+        let deadline = r.hold_deadline();
+        let hold_timer = async {
+            match deadline {
+                Some(t) => Timer::at(t).await,
+                None => core::future::pending().await,
+            }
+        };
         match select(
             select4(
                 buttons.receive(),
@@ -1349,7 +1500,7 @@ pub async fn router_task(
                 expr.receive(),
                 midi_rx.receive(),
             ),
-            select(config_req.receive(), sysex_in.receive()),
+            select3(config_req.receive(), sysex_in.receive(), hold_timer),
         )
         .await
         {
@@ -1357,8 +1508,9 @@ pub async fn router_task(
             Either::First(Either4::Second(e)) => r.on_encoder(e).await,
             Either::First(Either4::Third(x)) => r.on_expr(x),
             Either::First(Either4::Fourth(m)) => r.on_midi_rx(m),
-            Either::Second(Either::First(req)) => r.handle_config_req(req).await,
-            Either::Second(Either::Second(sx)) => r.on_sysex_rx(sx),
+            Either::Second(Either3::First(req)) => r.handle_config_req(req).await,
+            Either::Second(Either3::Second(sx)) => r.on_sysex_rx(sx),
+            Either::Second(Either3::Third(())) => r.on_hold_deadline(),
         }
     }
 }

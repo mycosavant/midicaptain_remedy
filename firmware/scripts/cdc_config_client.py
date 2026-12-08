@@ -39,7 +39,7 @@ except ImportError:
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-PROTO_VERSION = 8  # v8: Action::TapTempo; v7: per-page encoder+expr ContinuousBinding; v6: CcValue::Trigger; v5: Action::Hid; v4: cycles+Action::Cycle; v3 group; v2 midi_thru
+PROTO_VERSION = 9  # v9: per-button trigger timing (press/hold edge, hold time, release actions); v8: Action::TapTempo; v7: per-page encoder+expr ContinuousBinding; v6: CcValue::Trigger; v5: Action::Hid; v4: cycles+Action::Cycle; v3 group; v2 midi_thru
 CMD_HELLO, CMD_GET_CONFIG, CMD_SET_CONFIG, CMD_REBOOT, CMD_ERROR = (
     0x01, 0x02, 0x03, 0x04, 0xFF,
 )
@@ -50,6 +50,18 @@ PAGE_BUTTONS = 10  # config::PAGE_BUTTONS — every page has exactly this many
 THRU_FIELDS = ("usb_to_din", "din_to_usb", "din_to_din", "usb_to_usb")
 # config::CycleLong variant order (serde keys by position).
 CYCLE_LONG = ("none", "reset", "reverse")
+# config::PressEdge / config::HoldEdge variant order.
+PRESS_EDGE = ("release", "down")
+HOLD_EDGE = ("release", "threshold")
+# v9 per-button timing defaults: identical to v8 behaviour (both actions on
+# release, 500 ms hold, no release actions).
+BUTTON_TIMING_DEFAULTS = {
+    "press_edge": "release",
+    "hold_edge": "release",
+    "hold_time": 0,  # 10 ms units; 0 = 500 ms
+    "on_release": {"type": "none"},
+    "on_long_release": {"type": "none"},
+}
 
 
 # ── wire codec (mirror of src/proto.rs) ─────────────────────────────────────
@@ -316,7 +328,10 @@ def _fmt_binding(b) -> str:
     return f"sysex:{b['param']}"
 
 
-def decode_config(blob: bytes) -> dict:
+def decode_config(blob: bytes, *, v8: bool = False) -> dict:
+    """Decode a config blob. `v8=True` reads the pre-v9 layout (no per-button
+    timing fields) and fills in the v9 defaults, mirroring the firmware's
+    `config::v8::migrate`."""
     r = _Reader(blob)
     pages = []
     for _ in range(r.varint()):
@@ -328,13 +343,24 @@ def decode_config(blob: bytes) -> dict:
             on_press = _dec_action(r)
             on_long_press = _dec_action(r)
             group = r.u8()  # mutual-exclusion radio group (0 = ungrouped)
-            buttons.append({
+            button = {
                 "label": label,
                 "color": color,
                 "on_press": on_press,
                 "on_long_press": on_long_press,
                 "group": group,
-            })
+            }
+            if v8:
+                button.update({k: dict(v) if isinstance(v, dict) else v
+                               for k, v in BUTTON_TIMING_DEFAULTS.items()})
+            else:
+                # v9 timing fields, appended after group (OwnedButton order).
+                button["press_edge"] = PRESS_EDGE[r.varint()]
+                button["hold_edge"] = HOLD_EDGE[r.varint()]
+                button["hold_time"] = r.u8()
+                button["on_release"] = _dec_action(r)
+                button["on_long_release"] = _dec_action(r)
+            buttons.append(button)
         # Per-page continuous bindings, appended after the buttons (OwnedPage
         # field order): encoder, then expr[2].
         encoder = _dec_binding(r)
@@ -377,6 +403,16 @@ def encode_config(cfg: dict) -> bytes:
             out += _enc_action(b["on_press"])
             out += _enc_action(b["on_long_press"])
             out.append(int(b.get("group", 0)) & 0xFF)  # radio group (0 = ungrouped)
+            # v9 timing; older JSON without these fields gets the defaults.
+            t = {**BUTTON_TIMING_DEFAULTS, **{k: b[k] for k in BUTTON_TIMING_DEFAULTS if k in b}}
+            out += _varint_enc(PRESS_EDGE.index(t["press_edge"]))
+            out += _varint_enc(HOLD_EDGE.index(t["hold_edge"]))
+            ht = int(t["hold_time"])
+            if not 0 <= ht <= 255:
+                raise ValueError(f"hold_time {ht} out of range 0..255 (10 ms units)")
+            out.append(ht)
+            out += _enc_action(t["on_release"])
+            out += _enc_action(t["on_long_release"])
         # Per-page continuous bindings after the buttons: encoder, then expr[2].
         # Tolerate configs missing them (default to "none").
         out += _enc_binding(p.get("encoder"))
@@ -450,7 +486,17 @@ def _print_config(cfg: dict) -> None:
             extra = "" if b["on_long_press"]["type"] == "none" \
                 else f"  long={b['on_long_press']}"
             grp = f"  group={b['group']}" if b.get("group") else ""
-            print(f"    [{j}] {b['label']!r:>8}  rgb{tuple(b['color'])}  {act}{extra}{grp}")
+            timing = ""
+            if b.get("press_edge", "release") != "release":
+                timing += "  press=down"
+            if b.get("hold_edge", "release") != "release":
+                timing += "  hold=threshold"
+            if b.get("hold_time"):
+                timing += f"  hold_ms={b['hold_time'] * 10}"
+            for k in ("on_release", "on_long_release"):
+                if b.get(k, {"type": "none"})["type"] != "none":
+                    timing += f"  {k}={b[k]}"
+            print(f"    [{j}] {b['label']!r:>8}  rgb{tuple(b['color'])}  {act}{extra}{grp}{timing}")
         exp = p.get("expr") or [None, None]
         print(f"      enc={_fmt_binding(p.get('encoder'))}  "
               f"exp=[{_fmt_binding(exp[0] if len(exp) > 0 else None)}, "

@@ -5,15 +5,25 @@
 //
 // Limits mirror firmware/src/config/mod.rs.
 
-import { PAGE_BUTTONS, THRU_FIELDS, SYSEX_CMDS, CYCLE_LONG } from "./postcard.js";
+import { PAGE_BUTTONS, THRU_FIELDS, SYSEX_CMDS, CYCLE_LONG, PRESS_EDGE, HOLD_EDGE } from "./postcard.js";
 
-export { PAGE_BUTTONS, THRU_FIELDS, CYCLE_LONG };
+export { PAGE_BUTTONS, THRU_FIELDS, CYCLE_LONG, PRESS_EDGE, HOLD_EDGE };
 export const MAX_PAGES = 8;
 export const LABEL_CAP = 12; // UTF-8 bytes
 export const NAME_CAP = 16; // UTF-8 bytes
 export const MAX_GROUPS = 8;
 export const MAX_CYCLES = 8;
 export const MAX_STEPS = 8;
+/** Hold time when a button's hold_time is 0 (firmware config::DEFAULT_HOLD_MS). */
+export const DEFAULT_HOLD_MS = 500;
+/** hold_time is stored in 10 ms units, 1..255 (0 = default). */
+export const HOLD_UNIT_MS = 10;
+
+/** A button's hold threshold in ms. */
+export const holdMs = (b) => (b.hold_time ? b.hold_time * HOLD_UNIT_MS : DEFAULT_HOLD_MS);
+
+/** The action slots a button has, in wire order. */
+export const ACTION_SLOTS = Object.freeze(["on_press", "on_long_press", "on_release", "on_long_release"]);
 
 /**
  * Footswitch names in the config's button order (scan index). The physical
@@ -55,7 +65,18 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? Mat
 export const NONE = Object.freeze({ type: "none" });
 
 export function emptyButton() {
-  return { label: "", color: [0, 0, 0], on_press: { type: "none" }, on_long_press: { type: "none" }, group: 0 };
+  return {
+    label: "",
+    color: [0, 0, 0],
+    on_press: { type: "none" },
+    on_long_press: { type: "none" },
+    group: 0,
+    press_edge: "release",
+    hold_edge: "release",
+    hold_time: 0,
+    on_release: { type: "none" },
+    on_long_release: { type: "none" },
+  };
 }
 
 export function emptyPage(name = "") {
@@ -140,8 +161,10 @@ export function compactCycles(cfg) {
   for (const p of cfg.pages)
     for (const b of p.buttons) {
       if (b.on_press?.type === "cycle") b.on_press.index = remap.get(b.on_press.index) ?? 0;
-      // A cycle in the long-press slot is inert on the device; don't keep one.
-      if (b.on_long_press?.type === "cycle") b.on_long_press = { type: "none" };
+      // Multi-state lives only in the tap slot (the UI's model); clear it from
+      // the others rather than keep a dangling index.
+      for (const slot of ["on_long_press", "on_release", "on_long_release"])
+        if (b[slot]?.type === "cycle") b[slot] = { type: "none" };
     }
 }
 
@@ -247,6 +270,11 @@ export function normalizeConfig(cfg) {
         on_press: normAction(b.on_press, cycles.length),
         on_long_press: normAction(b.on_long_press, cycles.length),
         group: clamp(b.group, 0, MAX_GROUPS),
+        press_edge: PRESS_EDGE.includes(b.press_edge) ? b.press_edge : "release",
+        hold_edge: HOLD_EDGE.includes(b.hold_edge) ? b.hold_edge : "release",
+        hold_time: clamp(b.hold_time, 0, 255),
+        on_release: normAction(b.on_release, cycles.length),
+        on_long_release: normAction(b.on_long_release, cycles.length),
       };
     }),
     encoder: normBinding(p?.encoder),
@@ -269,8 +297,12 @@ export function validateConfig(cfg) {
     p.buttons.forEach((b, bi) => {
       if (b.on_press.type === "page_change" && b.on_press.page >= cfg.pages.length)
         errors.push({ page: pi, button: bi, msg: `goes to page ${b.on_press.page + 1}, which doesn't exist` });
-      if (b.on_long_press.type === "page_change" && b.on_long_press.page >= cfg.pages.length)
-        errors.push({ page: pi, button: bi, msg: `hold goes to page ${b.on_long_press.page + 1}, which doesn't exist` });
+      const what = { on_long_press: "hold", on_release: "release", on_long_release: "release after hold" };
+      for (const [slot, name] of Object.entries(what)) {
+        const a = b[slot];
+        if (a?.type === "page_change" && a.page >= cfg.pages.length)
+          errors.push({ page: pi, button: bi, msg: `${name} goes to page ${a.page + 1}, which doesn't exist` });
+      }
       if (b.on_press.type === "cycle" && cfg.cycles[b.on_press.index]?.steps.length === 0)
         errors.push({ page: pi, button: bi, msg: "multi-state switch has no states" });
     });

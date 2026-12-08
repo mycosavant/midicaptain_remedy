@@ -124,6 +124,12 @@ fieldset.action { border: 1px solid var(--line); border-radius: 9px; margin: 12p
 fieldset.action legend { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 0 6px; }
 .action-body { display: flex; flex-direction: column; gap: 8px; }
 .action-body > select { width: 100%; }
+.timing { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+details.action { border: 1px solid var(--line); border-radius: 9px; margin: 12px 0 0; padding: 10px 12px 12px; }
+details.action summary { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+details.action summary .hint { text-transform: none; font-weight: 400; letter-spacing: 0; }
+details.action h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.fs-edge { color: var(--accent, #4fb3ff); font-weight: 700; }
 .recorder { min-width: 160px; text-align: left; }
 .recorder.listening { border-color: var(--busy); color: var(--busy); }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate RuntimeConfig (proto v8) test vectors for the JS codec.
+"""Generate RuntimeConfig (proto v9) test vectors for the JS codec.
 
 The reference is firmware/scripts/cdc_config_client.py, the host client whose
 postcard codec was verified byte-exact against a real device. This script
@@ -104,6 +104,11 @@ def rand_config(rng, *, pages=None, cycles=None, steps=None) -> dict:
                 "on_press": rand_action(rng, n_cycles),
                 "on_long_press": rand_action(rng, n_cycles),
                 "group": rng.randint(0, 8),
+                "press_edge": rng.choice(ref.PRESS_EDGE),
+                "hold_edge": rng.choice(ref.HOLD_EDGE),
+                "hold_time": rng.choice([0, 1, 30, 50, 127, 255]),
+                "on_release": rand_action(rng, n_cycles),
+                "on_long_release": rand_action(rng, n_cycles),
             } for _ in range(ref.PAGE_BUTTONS)],
             "encoder": rand_binding(rng),
             "expr": [rand_binding(rng), rand_binding(rng)],
@@ -128,7 +133,9 @@ def main() -> int:
     rng = random.Random(0x5EED)
     vectors = []
     if FIXTURE.exists():
-        vectors.append(vector("device_fixture", ref.decode_config(FIXTURE.read_bytes())))
+        # A real v8 device blob, migrated the way the firmware does on boot.
+        vectors.append(vector("device_fixture_v8_migrated",
+                              ref.decode_config(FIXTURE.read_bytes(), v8=True)))
     vectors.append(vector("minimal", {"pages": [{"name": "", "buttons": [
         {"label": "", "color": [0, 0, 0], "on_press": {"type": "none"},
          "on_long_press": {"type": "none"}, "group": 0}] * 10}]}))
