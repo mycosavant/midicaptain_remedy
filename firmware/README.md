@@ -79,7 +79,8 @@ It also works on a plain `.uf2`: `py scriptslash_usb.py firmware.uf2`.
 Ways into the bootloader, from easiest:
 
 1. **The REBOOT command** over the USB serial link (`scripts/cdc_config_client.py
-   COM5 bootloader`). The runner script does this for you.
+   COM5 bootloader`). The runner script does this for you, and so does the
+   webapp's **Update firmware** button.
 2. **The 1200-baud touch:** open the MC's serial port at 1200 baud and close
    it. Flashing tools that know the convention do this; so does
    [`../scripts/bootsel_hammer.py`](../scripts/bootsel_hammer.py).

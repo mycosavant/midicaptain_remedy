@@ -1,5 +1,5 @@
 // CdcLink — the request/response protocol client over the CDC transport.
-// Ports `hello` / `get_config` / `set_config` from the reference host client
+// Ports `hello` / `get_config` / `set_config` / `reboot` from the reference host client
 // (firmware/scripts/cdc_config_client.py) onto Web Serial.
 
 import { CdcSerial } from "./serial.js";
@@ -8,6 +8,9 @@ import { encodeConfig, decodeConfig } from "./postcard.js";
 
 /** Wire-protocol version this editor speaks (firmware proto::PROTO_VERSION). */
 export const PROTO_VERSION = 9;
+
+/** REBOOT payloads (firmware proto::reboot). */
+export const REBOOT_TARGET = Object.freeze({ FIRMWARE: 0, BOOTLOADER: 1 });
 
 /** An ERROR reply from the device, or a protocol-level mismatch. */
 export class ProtocolError extends Error {
@@ -119,5 +122,17 @@ export class CdcLink {
       throw new ProtocolError(`unexpected SET reply (cmd 0x${reply.cmd.toString(16)})`);
     }
     return true;
+  }
+
+  /**
+   * Restart the device: the firmware again, or the USB bootloader (it comes
+   * back as a drive named RPI-RP2). The device replies first, then drops off
+   * USB, so the port closes right after this resolves.
+   */
+  async reboot(target, { timeoutMs = 2000 } = {}) {
+    const reply = await this._transact(CMD.REBOOT, Uint8Array.of(target), { timeoutMs });
+    if (reply.cmd !== CMD.REBOOT) {
+      throw new ProtocolError(`unexpected REBOOT reply (cmd 0x${reply.cmd.toString(16)})`);
+    }
   }
 }
