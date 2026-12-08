@@ -188,6 +188,7 @@ export function mountEditor(root, store, sync) {
       sending: ["busy", "Sending…"],
       invalid: ["err", "Not sent"],
       error: ["err", "Problem"],
+      updating: ["busy", "Update mode"],
     }[s];
     const right = el("div", { class: "bar-actions" });
     if (s === "unsupported") {
@@ -214,6 +215,7 @@ export function mountEditor(root, store, sync) {
         el("button", { class: "btn", onClick: exportJson, title: "Save this config as a .json file" }, "Export"),
         el("button", { class: "btn", onClick: importJson, title: "Load a .json config (also works with cdc_config_client.py files)" }, "Import"),
         el("button", { class: "btn", onClick: openDeviceSettings }, "MIDI thru"),
+        s === "unsupported" ? null : el("button", { class: "btn", onClick: openFirmwareUpdate }, "Update firmware"),
         namesAvailable()
           ? el("label", { class: "switch-toggle", title: `Pick ${deviceName()} commands by name instead of CC number` },
             el("input", { type: "checkbox", checked: namesOn(), onChange: (e) => { setNamesOn(e.target.checked); renderAll(); } }),
@@ -765,6 +767,37 @@ export function mountEditor(root, store, sync) {
         el("input", { type: "checkbox", checked: t[f], onChange: (e) => edit((c) => (c.midi_thru[f] = e.target.checked)) }),
         THRU_LABELS[f])),
       el("div", { class: "row end" }, el("button", { class: "btn primary", onClick: () => dlg.close() }, "Done")),
+    );
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  function openFirmwareUpdate() {
+    const dlg = el("dialog", { class: "dialog" });
+    const live = sync.connected;
+    const start = el("button", { class: "btn primary" }, "Restart in update mode");
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      start.textContent = "Restarting…";
+      await sync.enterBootloader();
+      dlg.close();
+    });
+    dlg.append(
+      el("h2", {}, "Update firmware"),
+      el("p", {}, live
+        ? "The MIDI Captain restarts as a USB drive named RPI-RP2. Then:"
+        : "Unplug the MIDI Captain, then hold switch 1 while you plug it back in. It opens as a USB drive named RPI-RP2. Then:"),
+      el("ol", {},
+        el("li", {}, "Drag the new firmware's .uf2 file onto the RPI-RP2 drive."),
+        el("li", {}, "The drive closes and the MIDI Captain restarts on the new firmware. Pages and settings are stored apart from the firmware, so the update doesn't erase them."),
+        el("li", {}, live ? "This editor reconnects by itself." : "Click Connect device.")),
+      el("p", { class: "hint" }, live
+        ? "If the drive doesn't appear, unplug the MIDI Captain and hold switch 1 while you plug it back in."
+        : "Building from source? cargo run --release in firmware/ does all of this for you."),
+      el("div", { class: "row end" },
+        el("button", { class: "btn ghost", onClick: () => dlg.close() }, live ? "Cancel" : "Close"),
+        live ? start : null),
     );
     dlg.addEventListener("close", () => dlg.remove());
     document.body.append(dlg);

@@ -5,7 +5,8 @@
 // right after, so the device always ends on the latest config. The device
 // writes the config to flash and applies it before it replies.
 
-import { CdcLink } from "../device/protocol.js";
+import { CdcLink, REBOOT_TARGET } from "../device/protocol.js";
+import { PROTO_ERROR } from "../device/frame.js";
 import { normalizeConfig, validateConfig } from "../device/runtimeconfig.js";
 
 const LIVE_KEY = "mc-remedy-live";
@@ -13,7 +14,7 @@ const DEBOUNCE_MS = 300;
 
 /**
  * status: "unsupported" | "disconnected" | "connecting" | "synced"
- *       | "pending" | "sending" | "invalid" | "error"
+ *       | "pending" | "sending" | "invalid" | "error" | "updating"
  */
 export function createSync(store) {
   const link = new CdcLink();
@@ -27,6 +28,7 @@ export function createSync(store) {
     timer: null,
     inflight: null,
     loading: false, // replacing the config with the device's; not an edit
+    updating: false, // sent to the bootloader; the port closing is expected
   };
 
   const emit = () => listeners.forEach((fn) => fn());
@@ -38,13 +40,17 @@ export function createSync(store) {
   const connected = () => link.isOpen && st.version !== null;
   const dirty = () => connected() && st.deviceRev !== store.rev;
 
+  const UPDATE_MSG =
+    "Update mode: drag the firmware's .uf2 file onto the RPI-RP2 drive. The editor reconnects when the MIDI Captain restarts.";
+
   link.onClose = () => {
     st.version = null;
     clearTimeout(st.timer);
-    set("disconnected", "Device unplugged. Plug it back in; the editor reconnects on its own.");
+    if (st.updating) set("updating", UPDATE_MSG);
+    else set("disconnected", "Device unplugged. Plug it back in; the editor reconnects on its own.");
   };
 
-  async function handshakeAndRead({ fromDraft }) {
+  async function handshakeAndRead({ fromDraft, afterUpdate = false }) {
     set("connecting", "Talking to the device…");
     st.version = await link.hello();
     const cfg = await link.getConfig();
@@ -56,19 +62,24 @@ export function createSync(store) {
       st.loading = false;
     }
     st.deviceRev = store.rev;
+    const draftNote = fromDraft && differs ? " Your previous local draft is one Undo away." : "";
     set(
       "synced",
-      fromDraft && differs
-        ? "Loaded the device's config. Your previous local draft is one Undo away."
-        : "Connected. Showing the device's current config.",
+      afterUpdate
+        ? `The MIDI Captain restarted and reconnected.${draftNote}`
+        : draftNote
+          ? `Loaded the device's config.${draftNote}`
+          : "Connected. Showing the device's current config.",
     );
   }
 
   async function open(port, opts) {
+    const afterUpdate = st.updating;
+    st.updating = false;
     try {
       if (port) await link.connectPort(port);
       else await link.connect();
-      await handshakeAndRead(opts);
+      await handshakeAndRead({ ...opts, afterUpdate });
     } catch (e) {
       st.version = null;
       await link.disconnect().catch(() => {});
@@ -170,6 +181,30 @@ export function createSync(store) {
       set("disconnected", "");
     },
     send: push,
+    /**
+     * Restart the device into its USB bootloader for a firmware update.
+     * Unsent edits stay in this editor's draft. Resolves false (with the
+     * reason in `message`) if the device didn't accept.
+     */
+    async enterBootloader() {
+      if (!connected()) return false;
+      clearTimeout(st.timer);
+      await st.inflight;
+      st.updating = true;
+      try {
+        await link.reboot(REBOOT_TARGET.BOOTLOADER);
+      } catch (e) {
+        st.updating = false;
+        set("error", PROTO_ERROR[e?.code] === "BadCommand"
+          ? "This firmware is older than the update button and the switch 1 shortcut. Update it once with the debug probe or the BOOTSEL pads (firmware/README.md); after that, this button works."
+          : `Couldn't start update mode: ${friendly(e)}`);
+        return false;
+      }
+      st.version = null;
+      await link.disconnect().catch(() => {});
+      set("updating", UPDATE_MSG);
+      return true;
+    },
     async reload() {
       if (!connected()) return;
       await st.inflight;
