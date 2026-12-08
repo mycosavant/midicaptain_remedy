@@ -23,12 +23,16 @@
 
 use core::cell::Cell;
 
+use core::task::Poll;
+
+use embassy_futures::poll_once;
 use embassy_futures::select::{select3, Either3};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::blocking_mutex::Mutex as BlockingMutex;
 use embassy_sync::channel::Channel;
 use embassy_usb::class::midi::{Receiver, Sender};
 use embassy_usb::driver::{Driver, EndpointError};
+use embassy_time::{with_timeout, Duration};
 use embedded_io_async::{Read, Write};
 use heapless::Vec;
 
@@ -491,41 +495,93 @@ pub async fn din_in_loop<R: Read>(
     }
 }
 
+/// How long a USB-MIDI packet may wait for the host before USB output counts
+/// as stalled. A host that is reading takes a packet within a frame (1 ms).
+const USB_WRITE_TIMEOUT: Duration = Duration::from_millis(20);
+
+/// USB-MIDI output that can't block the DIN port.
+///
+/// The RP2040 IN endpoint holds one packet until the host collects it. A host
+/// that isn't reading (no USB host at all on battery or 9 V power, or a Linux
+/// host with the MIDI port closed) never collects it, and the next write would
+/// wait forever, stalling DIN output and then the router behind it. So a
+/// write that times out marks USB as stalled. While stalled, each new message
+/// gets one non-blocking try at its first packet; the first one the host takes
+/// ends the stall. Messages the host isn't reading are dropped, which is what a
+/// host that isn't listening would do with them anyway.
+struct UsbOut<'d, D: Driver<'d>> {
+    tx: Sender<'d, D>,
+    stalled: bool,
+}
+
+impl<'d, D: Driver<'d>> UsbOut<'d, D> {
+    /// Send one MIDI message (one or more 4-byte USB-MIDI packets).
+    async fn send(&mut self, packets: &[[u8; 4]]) {
+        for (i, p) in packets.iter().enumerate() {
+            if self.stalled {
+                // Probe only at a message's first packet, so a host that
+                // resumes mid-SysEx never gets a tail without its start.
+                if i > 0 {
+                    return;
+                }
+                // Cancel-safe: the write either submits in this poll or
+                // touches nothing.
+                match poll_once(self.tx.write_packet(p)) {
+                    Poll::Ready(Ok(())) => {
+                        self.stalled = false;
+                        defmt::info!("midi mux: USB host reading again");
+                    }
+                    _ => return,
+                }
+            } else {
+                match with_timeout(USB_WRITE_TIMEOUT, self.tx.write_packet(p)).await {
+                    Ok(Ok(())) => {}
+                    // Endpoint disabled (bus reset / unplugged): nothing to do.
+                    Ok(Err(_)) => return,
+                    Err(_) => {
+                        self.stalled = true;
+                        defmt::warn!("midi mux: USB host not reading; USB MIDI output paused");
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Output loop. Drains three sources: `cmd_ch` (channel-voice) and `sysex_out`
 /// — both the router's own output, fanned to **both** transports — and `thru`,
 /// MIDI-thru forwards that go to a **single** transport (USB *or* DIN) per
 /// [`ThruMsg::dest`]. Owns the USB-MIDI sender and the UART transmitter; never
 /// returns.
+///
+/// DIN goes first, and USB goes through [`UsbOut`], so a host that stops
+/// reading USB can't delay or block the DIN port.
 pub async fn out_loop<'d, D: Driver<'d>, W: Write>(
-    mut usb_tx: Sender<'d, D>,
+    usb_tx: Sender<'d, D>,
     mut din_tx: W,
     cmd_ch: &'static MidiCmdChannel,
     sysex_out: &'static SysExChannel,
     thru: ThruReceiver,
 ) -> ! {
+    let mut usb = UsbOut { tx: usb_tx, stalled: false };
     loop {
         match select3(cmd_ch.receive(), sysex_out.receive(), thru.receive()).await {
             Either3::First(cmd) => {
-                let pkt = encode_usb(&cmd, 0);
-                let _ = usb_tx.write_packet(&pkt).await;
-                let din = encode_din(&cmd);
-                let _ = din_tx.write_all(din.as_slice()).await;
+                let _ = din_tx.write_all(encode_din(&cmd).as_slice()).await;
+                usb.send(&[encode_usb(&cmd, 0)]).await;
             }
             Either3::Second(sx) => {
+                let _ = din_tx.write_all(sx.as_slice()).await;
                 let mut packets: Vec<[u8; 4], USB_PACKETS_MAX> = Vec::new();
                 if sysex::to_usb_packets(&sx, 0, &mut packets).is_ok() {
-                    for p in &packets {
-                        let _ = usb_tx.write_packet(p).await;
-                    }
+                    usb.send(&packets).await;
                 }
-                let _ = din_tx.write_all(sx.as_slice()).await;
             }
             // A thru forward targets exactly one transport (the directional
             // route), unlike the router's output which fans to both.
             Either3::Third(t) => match t.dest {
-                ThruDest::Usb => {
-                    let _ = usb_tx.write_packet(&encode_usb_rx(&t.msg, 0)).await;
-                }
+                ThruDest::Usb => usb.send(&[encode_usb_rx(&t.msg, 0)]).await,
                 ThruDest::Din => {
                     let _ = din_tx.write_all(encode_din_rx(&t.msg).as_slice()).await;
                 }

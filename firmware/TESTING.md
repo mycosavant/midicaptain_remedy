@@ -141,12 +141,12 @@ CircuitPython path). Two runners:
 
 ### With a probe (canonical — gives RTT logs)
 
-The committed runner is UF2 (so probe-less contributors can build). Flip it to
-`probe-rs` for your session via an **environment override** — **do not commit a
-change to `.cargo/config.toml`**:
+The committed runner flashes over USB (so probe-less contributors can build
+and flash). Flip it to `probe-rs` for your session via an **environment
+override** — **do not commit a change to `.cargo/config.toml`**:
 
 ```powershell
-$env:CARGO_TARGET_THUMBV6M_NONE_EABI_RUNNER = "probe-rs run --chip RP2040"
+$env:CARGO_TARGET_THUMBV6M_NONE_EABI_RUNNER = "probe-rs run --chip RP2040 --speed 1000"
 cargo run --release --bin midicaptain          # flash + stream RTT
 cargo run --release --example config_selftest  # same, for a self-test
 ```
@@ -158,14 +158,18 @@ cycle):
 probe-rs reset --chip RP2040    # one-shot; exits and frees the probe
 ```
 
-### Without a probe (UF2)
+### Without a probe (USB)
 
-Hold **BOOTSEL** during power-on (or 1200-baud-touch the CDC port) so the board
-mounts as `RPI-RP2`, then the default `elf2uf2-rs -d` runner drops the UF2 on it:
+The default runner, `scripts/flash_usb.py`, restarts a running MC into the USB
+bootloader, flashes the UF2 and waits for the MC to come back:
 
 ```bash
 cargo run --release --bin midicaptain
 ```
+
+After flashing an example (examples don't answer the REBOOT command), hold
+**Switch 1** while powering on to reach the bootloader. Reboot without
+reflashing: `python scripts/cdc_config_client.py COM5 reboot`.
 
 ---
 
@@ -180,8 +184,11 @@ settings: Settings { midi_channel: 1, display_brightness: …, led_brightness: �
 config: 3 page(s)
 cdc: host connected            (only if the device USB-C is plugged into a host)
 midi mux: USB-MIDI connected
-app: alive                     (then every ~5 s)
+app: running                   (boot done; the watchdog supervisor takes over)
 ```
+
+- After an unexpected restart, a `boot: watchdog reset, …` warning near the top
+  says why: the router stopped responding, or the firmware stopped running.
 
 - `storage: stored config corrupt; using default` before `config: 3 page(s)` is
   **normal on a blank/factory-reset device** — it means "no valid user config in

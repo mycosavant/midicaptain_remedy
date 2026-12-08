@@ -14,6 +14,7 @@ The three observation surfaces, and the tool for each:
 |---|---|---|
 | Internal state | `defmt` logs over SWD (boot, router decisions, errors) | `probe-rs run` (RTT) |
 | Config in/out | the device's live `RuntimeConfig` (read/write/round-trip) | `cdc_config_client.py` |
+| Firmware | flash over USB, no probe (also the cargo runner) | `flash_usb.py` |
 | MIDI it emits | the actual MIDI messages on USB/DIN out | `midimon.ps1` (+ `sysex_decode.py` to read Roland/Katana SysEx) |
 
 > **Windows only for anything touching USB.** WSL can't see USB serial or USB
@@ -34,6 +35,8 @@ python cdc_config_client.py COM9 get --json cfg.json --raw cfg.bin
 python cdc_config_client.py COM9 set cfg.json # push (.json = encode, .bin = raw)
 python cdc_config_client.py COM9 tweak        # rename page 1 + recolor a button
 python cdc_config_client.py COM9 roundtrip    # GET->SET->GET, assert unchanged
+python cdc_config_client.py COM9 reboot       # restart the firmware
+python cdc_config_client.py COM9 bootloader   # restart into the USB bootloader (RPI-RP2)
 ```
 
 Find the port with `python -m serial.tools.list_ports -q 102D` (the device is

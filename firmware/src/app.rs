@@ -35,6 +35,7 @@ use crate::midi::{katana, mux, sysex};
 use crate::pins;
 use crate::proto;
 use crate::storage::{Settings, Storage};
+use crate::system;
 use crate::tuner::TunerState;
 
 /// Press duration at/above which a release counts as a long-press. Used both
@@ -1485,14 +1486,16 @@ pub async fn router_task(
     r.sync_thru(); // publish the config's MIDI-thru routes to the mux
     r.sync_backlight(); // apply the persisted display brightness to the PWM backlight
     loop {
-        // Fires when a threshold-edge hold is due; never resolves otherwise.
-        let deadline = r.hold_deadline();
-        let hold_timer = async {
-            match deadline {
-                Some(t) => Timer::at(t).await,
-                None => core::future::pending().await,
-            }
-        };
+        // Tell the supervisor we're alive. It lets the watchdog reset the
+        // device if this stops happening.
+        system::router_alive();
+        // Wakes when a threshold-edge hold is due, and at least every
+        // `ROUTER_BEAT` so the check-in above keeps happening while idle.
+        // Waking early is harmless: `on_hold_deadline` fires only holds that
+        // are actually due.
+        let beat = Instant::now() + system::ROUTER_BEAT;
+        let wake_at = r.hold_deadline().map_or(beat, |t| t.min(beat));
+        let hold_timer = Timer::at(wake_at);
         match select(
             select4(
                 buttons.receive(),

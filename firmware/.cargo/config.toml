@@ -1,22 +1,20 @@
 # ───────────────────────────────────────────────────────────────────────────
-# Dual-runner configuration.
+# Runner: flash over USB, no debug probe needed.
 #
-# The MIDI Captain DOES have an SWD header (verified — a 3-pad through-hole
-# group on the bottom side; see HARDWARE.md), but UF2 stays the default
-# runner so contributors without a probe can flash. While iterating
-# without a probe, the UF2 path lets you flash by holding BOOTSEL during
-# power-on (or 1200-baud-touching the CDC port — see bootsel_hammer.py and
-# the 1200-baud reset hook in examples/serial_echo.rs). The device mounts as
-# RPI-RP2; `elf2uf2-rs -d` converts the ELF to UF2 and drops it on that
-# drive, which auto-flashes and reboots.
+# `cargo run --release` hands the ELF to scripts/flash_usb.py, which asks a
+# running MC to restart into the RP2040's ROM USB bootloader (REBOOT command,
+# or the 1200-baud touch for older firmware), waits for the RPI-RP2 drive,
+# converts the ELF with elf2uf2-rs and copies the UF2 over. If the MC isn't
+# running Remedy, hold Switch 1 while powering it on to reach the bootloader
+# by hand. Saved config and settings are not touched. Needs Python with
+# pyserial and `cargo install elf2uf2-rs`.
 #
-# Once you have a probe-rs-compatible probe (Pi Debug Probe, picoprobe,
-# J-Link, etc.) wired to the SWD pads (see HARDWARE.md), uncomment the
-# probe-rs runner and you'll get full RTT logs and breakpoints.
+# With a probe on the SWD pads (see HARDWARE.md) you get RTT logs and
+# breakpoints instead. Switch per command without editing this file:
+#   CARGO_TARGET_THUMBV6M_NONE_EABI_RUNNER="probe-rs run --chip RP2040 --speed 1000" cargo run --release
 # ───────────────────────────────────────────────────────────────────────────
 [target.'cfg(all(target_arch = "arm", target_os = "none"))']
-runner = "elf2uf2-rs -d"
-# runner = "probe-rs run --chip RP2040"
+runner = "python scripts/flash_usb.py"
 
 # rustflags are intentionally absent here — the build.rs emits the linker
 # script flags via `cargo:rustc-link-arg-{bins,examples}=...` so they
