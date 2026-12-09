@@ -18,6 +18,7 @@ RIGS = "/Evil/API/Rigs"
 SAVE_DIALOG = "/Evil/API/RigSaveDialog"
 BLOCKS = "/Evil/API/Blocks"
 CHAIN = "/Evil/Engine/Patch/Chain"
+RIG = "/Evil/Engine/Patch/Rig"
 PATCH = "/Evil/Engine/Patch"
 SLOTS = 14
 
@@ -80,7 +81,10 @@ def load(core, name, discard=False):
         time.sleep(0.3)
         if core.get(SAVE_DIALOG).get("displayDialog"):
             core.call(SAVE_DIALOG, "discard")
-    wait(lambda: core.get(RIGS)["loadedName"] == name, f"load {name!r}")
+    # loadedName switches about half a second before the rig's own settings
+    # (MIDI Out among them); Rig.PresetName switches with those.
+    wait(lambda: core.get(RIGS)["loadedName"] == name and core.get(RIG)["PresetName"] == name,
+         f"load {name!r}")
 
 
 def block_path(name):

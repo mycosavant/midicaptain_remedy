@@ -12,6 +12,7 @@ import {
   namesAvailable, namesOn, setNamesOn, deviceName, commandFor, commandGroups,
   actionForCommand, commandHint, programHint,
 } from "./devices.js";
+import { openRigLinks } from "./rigs.js";
 import {
   SLOT_NAMES, BOARD_LAYOUT, KATANA, MEDIA_KEYS, THRU_FIELDS, CYCLE_LONG,
   MAX_PAGES, MAX_GROUPS, MAX_CYCLES, MAX_STEPS, LABEL_CAP, NAME_CAP,
@@ -216,6 +217,7 @@ export function mountEditor(root, store, sync) {
         el("button", { class: "btn", onClick: importJson, title: "Load a .json config (also works with cdc_config_client.py files)" }, "Import"),
         el("button", { class: "btn", onClick: openDeviceSettings }, "MIDI thru"),
         s === "unsupported" ? null : el("button", { class: "btn", onClick: openFirmwareUpdate }, "Update firmware"),
+        el("button", { class: "btn", onClick: () => openRigLinks({ store, edit, toast }), title: "Link HeadRush Core rigs to your Program Change switches" }, "HeadRush rigs"),
         namesAvailable()
           ? el("label", { class: "switch-toggle", title: `Pick ${deviceName()} commands by name instead of CC number` },
             el("input", { type: "checkbox", checked: namesOn(), onChange: (e) => { setNamesOn(e.target.checked); renderAll(); } }),

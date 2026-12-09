@@ -20,17 +20,21 @@ for yours if it differs.
 2. On the Core, Global Settings > MIDI: **MIDI Channel** Omni (or the MIDI
    Captain's channel), **Prog Change: Recv** on.
 3. For the RIGS page, link up to eight rigs from a PC on the same network
-   (Global Settings > HeadRush Remote on):
+   (Global Settings > HeadRush Remote on). In the webapp, run
+   `node webapp/serve.mjs`, open <http://localhost:5173/>, click
+   **HeadRush rigs**, pick a rig for each switch and click **Link**. Or from
+   a terminal:
 
    ```
    python presets/remedy/headrush_rig_link.py "Clean" "Crunch" "Lead"
    ```
 
-   The n-th rig becomes RIG n: the script sets its MIDI PROG number so RIG n
-   loads it, and attaches a MIDI Out preset ("MC RIG n") that sends Program
-   Change n-1 whenever the rig loads. `--unlink` undoes it; `--list` shows
-   the rig names. Rigs that aren't linked are still reachable with NEXT RIG /
-   PREV RIG.
+   Linking a rig to RIG n sets its MIDI PROG number so RIG n loads it, and
+   attaches a MIDI Out preset ("MC RIG n") that sends Program Change n-1
+   whenever the rig loads. The webapp also renames the switches after the
+   rigs. In the script, the n-th rig named becomes RIG n; `--unlink` undoes
+   it and `--list` shows the rig names. Rigs that aren't linked are still
+   reachable with NEXT RIG / PREV RIG.
 4. Optional, for rig tracking: a second cable from the Core's **MIDI OUT** to
    the MIDI Captain's **MIDI IN**. Then the RIGS page lights the rig that's
    actually loaded, even when you change it on the Core itself.
