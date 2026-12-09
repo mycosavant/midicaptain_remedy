@@ -15,7 +15,7 @@ Web Serial needs Chrome or Edge and a secure context (`https://` or
 `localhost`; not `file://`).
 
 ```bash
-node webapp/test/serve.mjs 5199     # then open http://localhost:5199/
+node webapp/serve.mjs 5199     # then open http://localhost:5199/
 ```
 
 Click **Connect device** and pick `2E8A:102D` (serial `RMDY-DEV-0001`). After

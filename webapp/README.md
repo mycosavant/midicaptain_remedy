@@ -10,7 +10,17 @@ Two static, zero-dependency editors:
 
 ## Run locally
 
-Any static server works. Two zero-install options:
+```bash
+node webapp/serve.mjs        # then open http://localhost:5173/
+```
+
+`serve.mjs` has no dependencies. Besides serving the files, it forwards
+requests to a HeadRush Core on your network, which the editor's **HeadRush
+rigs** panel needs (the Core's API doesn't allow calls from web pages
+directly). It only listens on this computer and only forwards to
+local-network addresses.
+
+Without the HeadRush panel, any static server works:
 
 ```bash
 # Python (3.x)
