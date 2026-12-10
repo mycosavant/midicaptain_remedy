@@ -24,6 +24,11 @@ keeps the Core's default. "on" switches the block on or off (default: as the
 Core places it). Values are checked against the Core's own limits before
 anything changes on it.
 
+A NAM block can name a Tone3000 model instead of a file:
+"tone3000": {"tone": 88775, "model": "<model name>"}. `build` has the Core
+download it (the Core must be signed in to Tone3000) if it isn't there yet.
+See headrush_rigs/README.md.
+
 `build` creates a new rig and saves it under the file's name, then leaves it
 loaded. It won't overwrite an existing rig, and it refuses to start if the
 loaded rig has unsaved changes. If anything fails, it drops the half-built rig
@@ -110,7 +115,7 @@ def check(core, rig):
             errs.append(f"Slot {slot}: expected null or {{\"block\": ...}}.")
             continue
         block = b["block"]
-        extra = set(b) - {"block", "on", "set"}
+        extra = set(b) - {"block", "on", "set", "tone3000"}
         if extra:
             errs.append(f"Slot {slot}: unknown keys {', '.join(sorted(extra))}.")
         if block not in types[1:]:
@@ -128,7 +133,7 @@ def check(core, rig):
         if not isinstance(params, dict):
             errs.append(f"Slot {slot}: \"set\" should be an object of parameter: value.")
             continue
-        if not params and "on" not in b:
+        if not params and "on" not in b and "tone3000" not in b:
             continue
         schema = core.meta(hr.block_path(block))
         if schema is None:
@@ -145,7 +150,58 @@ def check(core, rig):
             msg = check_value(block, param, schema, value)
             if msg:
                 errs.append(msg)
+            elif hr.file_type(schema[param]) is not None:
+                errs += check_file(core, block, param, value, hr.file_type(schema[param]))
+        if "tone3000" in b:
+            errs += check_tone3000(core, block, b["tone3000"], schema, params)
     return errs
+
+
+def check_file(core, block, param, path, ftype):
+    if not isinstance(path, str):
+        return [f"{block} {param}: expected a file path, got {path!r}"]
+    if path and not hr.file_exists(core, path, ftype):
+        return [f"{block} {param}: {path!r} isn't on the Core."]
+    return []
+
+
+def check_tone3000(core, block, t3k, schema, params):
+    """Problems with a block's "tone3000" entry: which model to download into
+    the block's file parameter (LoadedClone) if it isn't on the Core yet."""
+    where = f"{block} tone3000"
+    if not isinstance(t3k, dict) or not isinstance(t3k.get("tone"), int) or not isinstance(t3k.get("model"), str):
+        return [f'{where}: expected {{"tone": <tone id>, "model": "<model name>"}}']
+    if set(t3k) - {"tone", "model", "file"}:
+        return [f"{where}: unknown keys {', '.join(sorted(set(t3k) - {'tone', 'model', 'file'}))}"]
+    if hr.file_type(schema.get("LoadedClone", {})) != hr.NAM_FILE_TYPE:
+        return [f"{where}: {block!r} doesn't load NAM models."]
+    if "LoadedClone" in params:
+        return [f'{where}: set either "tone3000" or "LoadedClone", not both.']
+    if nam_on_core(core, t3k):
+        return []
+    names = [m["name"] for m in hr.tone3000_models(core, t3k["tone"])]
+    if t3k["model"] not in names:
+        return [one_of(where, t3k["model"], names) if names else f"{where}: tone {t3k['tone']} has no models."]
+    return []
+
+
+def nam_on_core(core, t3k):
+    """The model's file on the Core, or None. "file" names a copy that's
+    already there under a name of its own; otherwise a download of the model
+    is looked for in the Tone3000 folder."""
+    if t3k.get("file") and hr.file_exists(core, t3k["file"], hr.NAM_FILE_TYPE):
+        return t3k["file"].lstrip("/")
+    name = safe_name(t3k["model"])
+    for f in hr.ls(core, hr.TONE3000_FOLDER, hr.NAM_FILE_TYPE):
+        if hr.saved_as(f, name):
+            return f"{hr.TONE3000_FOLDER}/{f}"
+    return None
+
+
+def safe_name(name):
+    """A model name to download under, without the characters the Core's own
+    download dialog strips. The Core may change more (see hr.saved_as)."""
+    return "".join("_" if ch in '<>:"/\\|?*' else ch for ch in name).strip()[:200]
 
 
 def read_rig(path):
@@ -181,6 +237,28 @@ def apply_settings(core, block, params):
             for p, v in params.items() if not same(back[p][hr.field(back[p])], v)]
 
 
+def file_params(core, block, settings):
+    schema = core.meta(hr.block_path(block)) or {}
+    return [p for p in settings if hr.file_type(schema.get(p, {})) is not None]
+
+
+def fetch_models(core, rig):
+    """The NAM file for each block with a "tone3000" entry, by block name,
+    downloading the ones the Core doesn't have yet."""
+    paths = {}
+    for b in rig["blocks"]:
+        t3k = (b or {}).get("tone3000")
+        if not t3k:
+            continue
+        path = nam_on_core(core, t3k)
+        if not path:
+            model = next(m for m in hr.tone3000_models(core, t3k["tone"]) if m["name"] == t3k["model"])
+            print(f"Downloading {t3k['model']!r} from Tone3000 (tone {t3k['tone']})...")
+            path = hr.tone3000_download(core, model, safe_name(t3k["model"]))
+        paths[b["block"]] = path
+    return paths
+
+
 def build(core, rig):
     name = rig["name"].strip()
     state = core.get(hr.RIGS)
@@ -190,6 +268,7 @@ def build(core, rig):
         fail(f"{state['loadedName']!r} has unsaved changes. Save or discard them on the Core first.")
     start = state["loadedName"]
     types = hr.module_types(core)
+    models = fetch_models(core, rig)
 
     saved = False
     try:
@@ -208,8 +287,21 @@ def build(core, rig):
         for b in rig["blocks"]:
             if b is None:
                 continue
-            if b.get("set"):
-                problems += apply_settings(core, b["block"], b["set"])
+            settings = dict(b.get("set", {}))
+            if "tone3000" in b:
+                settings["LoadedClone"] = models[b["block"]]
+            files = file_params(core, b["block"], settings)
+            # File paths run from the top of the Core's storage, with no leading
+            # slash: with one, the Core finds nothing.
+            settings.update({p: settings[p].lstrip("/") for p in files})
+            if settings:
+                problems += apply_settings(core, b["block"], settings)
+            if any(settings[p] for p in files):
+                path = hr.block_path(b["block"])
+                try:
+                    hr.wait(lambda: not core.get(path).get("FileMissing"), "load the files")
+                except SystemExit:
+                    problems.append(f"{b['block']}: the Core couldn't load {core.get(path)['FileMissing']!r}")
             if "on" in b:
                 core.put(hr.block_path(b["block"]), {"On": b["on"]})
                 if core.get(hr.block_path(b["block"]))["On"] != b["on"]:
@@ -229,6 +321,22 @@ def build(core, rig):
             hr.load(core, start, discard=True)
     placed = sum(b is not None for b in rig["blocks"])
     print(f"Built {name!r}: {placed} blocks. It's loaded on the Core now.")
+
+
+def build_all(core, rigs, skip_existing):
+    """Build several rigs, then go back to the rig that was loaded before."""
+    names = core.get(hr.RIGS)["RigNames"]
+    if skip_existing:
+        for r in rigs:
+            if r["name"].strip() in names:
+                print(f"Skipping {r['name']!r}: already on the Core.")
+        rigs = [r for r in rigs if r["name"].strip() not in names]
+    start = core.get(hr.RIGS)["loadedName"]
+    for rig in rigs:
+        build(core, rig)
+    if len(rigs) > 1 and start:
+        hr.load(core, start)
+        print(f"Back on {start!r}.")
 
 
 # --- dumping ---------------------------------------------------------------
@@ -317,10 +425,12 @@ def main():
     p = sub.add_parser("dump", help="save a rig on the Core to a file")
     p.add_argument("rig")
     p.add_argument("-o", "--out", help="file to write (default: print it)")
-    p = sub.add_parser("check", help="check a rig file against the Core without changing anything")
-    p.add_argument("file")
-    p = sub.add_parser("build", help="create a rig on the Core from a file")
-    p.add_argument("file")
+    p = sub.add_parser("check", help="check rig files against the Core without changing anything")
+    p.add_argument("files", nargs="+")
+    p = sub.add_parser("build", help="create rigs on the Core from files")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--skip-existing", action="store_true",
+                   help="skip files whose rig is already on the Core instead of stopping")
     p = sub.add_parser("blocks", help="list the blocks the Core has, by category")
     p.add_argument("category", nargs="?")
     args = ap.parse_args()
@@ -334,14 +444,18 @@ def main():
         else:
             sys.stdout.write(text)
     elif args.cmd in ("check", "build"):
-        rig = read_rig(args.file)
-        errs = check(core, rig)
-        if errs:
-            fail(f"{args.file}:\n  " + "\n  ".join(errs))
-        if args.cmd == "check":
-            print(f"{args.file}: OK")
-        else:
-            build(core, rig)
+        rigs = {f: read_rig(f) for f in args.files}
+        bad = []
+        for f, rig in rigs.items():
+            errs = check(core, rig)
+            if errs:
+                bad.append(f"{f}:\n  " + "\n  ".join(errs))
+            elif args.cmd == "check":
+                print(f"{f}: OK")
+        if bad:
+            fail("\n".join(bad))
+        if args.cmd == "build":
+            build_all(core, list(rigs.values()), args.skip_existing)
     else:
         list_blocks(core, args.category)
 

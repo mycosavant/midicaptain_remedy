@@ -1,0 +1,52 @@
+{
+  "name": "Synth - Stutter Gate",
+  "note": "Trance-gate chops in a polymetric pattern, a phaser and a ping-pong delay. Hold long chords and let the rhythm come from the effects.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 50,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 22,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Cond 87"
+    }},
+    {"block": "Splicer", "set": {
+      "Category": "Polymetric",
+      "Pattern": "3",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Multi Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/8",
+      "Feedback": 35,
+      "Mix": 25,
+      "Stereo": true
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Hall",
+      "Time": 2.5,
+      "Size": 60,
+      "Mix": 25
+    }},
+    {"block": "Tron Phaser", "on": true, "set": {
+      "Rate": 0.4,
+      "Depth": 60,
+      "Feedback": 40,
+      "Mix": 50
+    }}
+  ]
+}

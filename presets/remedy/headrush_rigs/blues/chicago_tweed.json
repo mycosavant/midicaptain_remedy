@@ -1,0 +1,44 @@
+{
+  "name": "Blues - Chicago Tweed",
+  "note": "A tweed Bassman into four 10s, turned up until it barks, with a slapback echo. Raw Chicago and Texas shuffle. Roll the guitar's volume back for a clean rhythm.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Treble Booster", "on": false, "set": {
+      "Boost": 50
+    }},
+    {"block": "Amp", "set": {
+      "Type": "59 Tweed Bass",
+      "GainA": 58,
+      "Bass": 45,
+      "Mid": 60,
+      "Treble": 55,
+      "Presence": 50,
+      "Master": 60
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "4x10 Tweed Bass",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Tube Tremolo", "on": false, "set": {
+      "Rate": 5,
+      "Depth": 45
+    }},
+    {"block": "Tape Echo", "on": true, "set": {
+      "Sync": false,
+      "Delay": 110,
+      "Feedback": 10,
+      "Mix": 22,
+      "Wow": 10
+    }},
+    {"block": "Spring Reverb", "on": true, "set": {
+      "Decay": 1.8,
+      "Mix": 14
+    }}
+  ]
+}

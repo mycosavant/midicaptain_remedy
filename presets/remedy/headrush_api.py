@@ -20,7 +20,11 @@ BLOCKS = "/Evil/API/Blocks"
 CHAIN = "/Evil/Engine/Patch/Chain"
 RIG = "/Evil/Engine/Patch/Rig"
 PATCH = "/Evil/Engine/Patch"
+FILES = "/Evil/API/FileAccess"
+TONE3000 = "/Evil/API/Tone3000"
 SLOTS = 14
+NAM_FILE_TYPE = 9  # the Core's file type number for .nam models
+TONE3000_FOLDER = "Neural Amp Modeler/Tone 3000"  # where the Core saves downloads
 
 
 class Core:
@@ -146,3 +150,67 @@ def encode(value, current):
 def field(child):
     """The key that holds a serialized parameter's value ("value", "state", "string")."""
     return next(k for k in child if k != "type")
+
+
+# --- files on the Core -------------------------------------------------------
+#
+# File parameters (an IR, a NAM model, an amp clone) hold a path from the top
+# of the Core's storage, with no leading slash:
+# "Impulse Responses/HeadRush/Jr112/Jr112_57_Room.wav". With a leading slash
+# the Core finds nothing. The block's FileMissing property is empty once the
+# file has loaded, and names the file (or says "No Files") otherwise.
+
+def file_type(prop):
+    """The Core's file type number for a file parameter's schema, else None."""
+    t = prop.get("x-options", {}).get("fileType")
+    return None if t is None else int(t)
+
+
+def ls(core, folder, ftype):
+    """File names (no folders) of type `ftype` in `folder`; folders with ftype 0."""
+    return [str(n) for n in core.call(FILES, "ls", folder.strip("/"), ftype)]
+
+
+def file_exists(core, path, ftype):
+    folder, _, name = path.strip("/").rpartition("/")
+    return name in ls(core, folder, ftype)
+
+
+def tone3000(core, method, *args):
+    """Call the Core's Tone3000 client. Errors come back inside a JSON reply."""
+    reply = json.loads(core.call(TONE3000, method, *args))
+    if not reply.get("success"):
+        raise SystemExit(f"Tone3000 {method} failed: {reply.get('errorMessage') or 'no reason given'}. "
+                         "Is the Core signed in to Tone3000 (its web editor, Tone 3000 tab)?")
+    return reply.get("result")
+
+
+def tone3000_models(core, tone):
+    """The models in a Tone3000 tone, newest architecture (A2) first."""
+    for arch in (2, 1):
+        models = tone3000(core, "fetchModels", json.dumps({"toneId": tone, "architecture": arch}))
+        if models:
+            return models
+    return []
+
+
+def tone3000_download(core, model, name):
+    """Have the Core download a model into TONE3000_FOLDER and wait until it's
+    there. Returns the file's path. The Core picks the file name itself
+    (it turns "+" into "_", for one), so this looks for the new file rather
+    than guessing its name."""
+    before = set(ls(core, TONE3000_FOLDER, NAM_FILE_TYPE))
+    tone3000(core, "downloadModelToDevice", model["id"], model["url"], name)
+    new = []
+    wait(lambda: new.extend(set(ls(core, TONE3000_FOLDER, NAM_FILE_TYPE)) - before) or new,
+         f"download {name!r}", tries=600)
+    time.sleep(1)  # listed as soon as it's created; give the write a moment
+    return f"{TONE3000_FOLDER}/{new[0]}"
+
+
+def saved_as(file, name):
+    """Whether `file` is how the Core would save a download called `name`:
+    the same, except that punctuation may have become "_"."""
+    stem = file[:-4] if file.lower().endswith(".nam") else file
+    return len(stem) == len(name) and all(
+        a == b or (a == "_" and not b.isalnum()) for a, b in zip(stem, name))

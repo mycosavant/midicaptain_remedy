@@ -1,0 +1,40 @@
+{
+  "name": "NAM - Mark IIC+ Thrash",
+  "note": "Mesa Mark IIC+ dialed for Master of Puppets-era thrash, with a TS9 boost baked in. NAM capture: tone 79375 by sxntpl on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 10,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 79375, "model": "puppet"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

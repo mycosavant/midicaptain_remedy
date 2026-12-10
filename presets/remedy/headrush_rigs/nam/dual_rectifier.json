@@ -1,0 +1,40 @@
+{
+  "name": "NAM - Dual Rectifier",
+  "note": "90s Mesa Dual Rectifier, red channel modern, boosted by an 808: nu-metal and modern rock. NAM capture: tone 87866 by Mad Hatter Amp Lab on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 10,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 87866, "model": "90sDualRec-FullRig-Red-Modn-SweetSpot+808"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Blues - Voodoo Fuzz",
+  "note": "Hendrix: a Fuzz Face into a cranked 100-watt Plexi. Slot 1 is a wah for an expression pedal and slot 6 a Uni-Vibe. Clean up the fuzz with the guitar's volume knob.",
+  "blocks": [
+    {"block": "Black Wah", "on": false},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Round Fuzz", "on": true, "set": {
+      "Fuzz": 70,
+      "Volume": 55
+    }},
+    {"block": "Amp", "set": {
+      "Type": "69 Plexiglas 100W",
+      "GainA": 62,
+      "Bass": 50,
+      "Mid": 60,
+      "Treble": 60,
+      "Presence": 55,
+      "Master": 55
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "4x12 Green 25W",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Vibe Phaser", "on": false, "set": {
+      "Rate": 3.5,
+      "Depth": 75,
+      "Mode": "Chorus"
+    }},
+    {"block": "Tape Echo", "on": false, "set": {
+      "Sync": false,
+      "Delay": 300,
+      "Feedback": 25,
+      "Mix": 15
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 40,
+      "Mix": 16
+    }}
+  ]
+}

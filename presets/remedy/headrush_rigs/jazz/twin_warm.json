@@ -1,0 +1,38 @@
+{
+  "name": "Jazz - Twin Warm",
+  "note": "A '65 Twin Reverb on its warm setting, with a compressor for even single-note lines. Benson and Wes territory. NAM capture: tone 89797 by Auto Guitar Rig on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "DynIII Comp", "on": true, "set": {
+      "Threshold": -22,
+      "Ratio": 3,
+      "Attack": 15,
+      "Release": 200,
+      "Gain": 4
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 89797, "model": "Fender 65' Twin Reverb_2x12_WARM_SM57"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.5,
+      "Depth": 20,
+      "Mix": 15
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": false,
+      "Delay": 320,
+      "Feedback": 15,
+      "Mix": 12
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Small Theater",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

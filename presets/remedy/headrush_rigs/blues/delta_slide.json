@@ -1,0 +1,44 @@
+{
+  "name": "Blues - Delta Slide",
+  "note": "A blackface Deluxe just breaking up, a compressor for long slide notes, spring reverb and slapback. Good in open G or open D.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 45,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 70
+    }},
+    {"block": "Amp", "set": {
+      "Type": "64 Black Lux Vib",
+      "GainA": 55,
+      "Bass": 50,
+      "Mid": 55,
+      "Treble": 55,
+      "Master": 60
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "1x12 Black Panel Lux",
+      "MicType": "Ribbon 121"
+    }},
+    {"block": "Tube Tremolo", "on": false, "set": {
+      "Rate": 4,
+      "Depth": 40
+    }},
+    {"block": "Tape Echo", "on": true, "set": {
+      "Sync": false,
+      "Delay": 140,
+      "Feedback": 12,
+      "Mix": 18
+    }},
+    {"block": "Spring Reverb", "on": true, "set": {
+      "Decay": 2.8,
+      "Mix": 26
+    }}
+  ]
+}

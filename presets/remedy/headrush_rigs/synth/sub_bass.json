@@ -1,0 +1,34 @@
+{
+  "name": "Synth - Sub Bass",
+  "note": "A square-wave synth bass an octave down, for playing bass lines on guitar. Play single notes on the low strings.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Pressor", "on": true, "set": {
+      "Sensitivity": 50,
+      "Gain": 50
+    }},
+    null,
+    {"block": "Hybrid", "set": {
+      "Shape": "Square",
+      "Setup": "Sub",
+      "Octave": "-1",
+      "Cutoff": 35,
+      "Reso": 20,
+      "FiltDepth": 30,
+      "Attack": 2,
+      "Release": 15,
+      "DryVol": 0,
+      "SynthVol": 80
+    }},
+    null,
+    null,
+    null,
+    {"block": "Eleven Reverb", "on": false, "set": {
+      "Mode": "Small Room",
+      "Decay": 25,
+      "Mix": 10
+    }}
+  ]
+}

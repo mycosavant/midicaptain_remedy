@@ -1,0 +1,40 @@
+{
+  "name": "NAM - JCM800 2203",
+  "note": "1975 Marshall JMP/JCM800 2203 high-input lead: the 80s rock amp. NAM capture: tone 98643 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 10,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 98643, "model": "MRSH JC800 Hi Lead2 BAL2 CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

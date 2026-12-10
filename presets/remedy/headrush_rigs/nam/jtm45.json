@@ -1,0 +1,40 @@
+{
+  "name": "NAM - JTM45 Bluesbreaker",
+  "note": "1966 Marshall 1962 Bluesbreaker (JTM45) combo with alnico speakers, crunch. NAM capture: tone 77706 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 77706, "model": "BNO JT45DR I Crunch BAL CAB3"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

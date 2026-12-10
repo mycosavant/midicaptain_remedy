@@ -1,0 +1,37 @@
+{
+  "name": "Blues - Bluesbreaker",
+  "note": "Clapton's 1966 \"Beano\" sound: a JTM45 into greenbacks, with a treble booster in slot 3 to push it into sustain. Use the neck humbucker with the tone rolled back for \"woman tone\". NAM capture: tone 77706 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Treble Booster", "on": true, "set": {
+      "Boost": 65
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 77706, "model": "BNO JT45DR I Crunch BAL CAB3"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Chorus", "on": false, "set": {
+      "Rate": 0.8,
+      "Depth": 30,
+      "Mix": 25
+    }},
+    {"block": "Tape Echo", "on": false, "set": {
+      "Sync": false,
+      "Delay": 320,
+      "Feedback": 18,
+      "Mix": 14
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Small Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

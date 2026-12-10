@@ -1,0 +1,39 @@
+{
+  "name": "Jazz - Fusion Lead",
+  "note": "A Mark IIC+ solo channel for legato fusion lines, with a stereo chorus and a long, quiet delay. An amp-only capture with a 1x12 IR. NAM capture: tone 41228 by siamsiamguite on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -65
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 40,
+      "Level": 55
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 41228, "model": "Mesa Boogie Mark IIC+ Solo"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "IR", "set": {
+      "IR": "Impulse Responses/Choptones/CT-BogieWay112-20.wav"
+    }},
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.5,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": false,
+      "Delay": 420,
+      "Feedback": 30,
+      "Mix": 18,
+      "Stereo": true,
+      "HiCut": 4000
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Plate",
+      "Decay": 45,
+      "Mix": 18
+    }}
+  ]
+}

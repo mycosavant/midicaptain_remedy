@@ -1,0 +1,48 @@
+{
+  "name": "Worship - Soaring Lead",
+  "note": "A Matchless HC-30 on the edge, boosted, with a quarter-note delay and a big hall: for melodic lines over a full band. NAM capture: tone 110434 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 40,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": true, "set": {
+      "Drive": 30,
+      "Tone": 55,
+      "Level": 75
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 110434, "model": "MTCH HD30 II Edge FAT CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 35,
+      "Mix": 25,
+      "Stereo": true,
+      "HiCut": 4500
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Concert Hall",
+      "Decay": 55,
+      "Mix": 28
+    }},
+    {"block": "Shimmer", "on": false, "set": {
+      "Interval": "+ 1 Oct",
+      "ReverbTime": 80,
+      "Mix": 35
+    }}
+  ]
+}

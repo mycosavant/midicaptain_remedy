@@ -1,0 +1,37 @@
+{
+  "name": "Synth - Electric Piano",
+  "note": "Turns the guitar into an electric piano with stereo auto-pan tremolo and a plate. Play voicings with the fingers, not a pick.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    null,
+    null,
+    {"block": "Electric", "set": {
+      "TremOn": true,
+      "TremMode": "Pan",
+      "TremRate": 4,
+      "TremDepth": 50,
+      "Drive": 20,
+      "DryVol": 0,
+      "SynthVol": 80
+    }},
+    null,
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.5,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 15
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Plate",
+      "Decay": 40,
+      "Mix": 20
+    }}
+  ]
+}

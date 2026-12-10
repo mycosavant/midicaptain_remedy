@@ -1,0 +1,40 @@
+{
+  "name": "NAM - Peavey 5150",
+  "note": "Peavey 5150 lead channel into a Mesa 4x12, captured without a boost: the Tube Screamer in slot 3 is on for the classic tight metal sound. NAM capture: tone 32868 by jpisoutoftune on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": true, "set": {
+      "Drive": 0,
+      "Tone": 60,
+      "Level": 85
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 32868, "model": "Full Rig Peavey 5150 No boost Mesa OS SM57 - jp_is_out_of_tune"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

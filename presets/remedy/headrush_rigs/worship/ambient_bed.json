@@ -1,0 +1,46 @@
+{
+  "name": "Worship - Ambient Bed",
+  "note": "A wash for prayer times and transitions: swells, the Ascension pitch reverb and long delays. Turn slot 1 off for picked arpeggios.",
+  "blocks": [
+    {"block": "Auto Swell", "on": true, "set": {
+      "Mode": "Slow",
+      "Attack": 800,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 35,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 22,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Cond 87"
+    }},
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.3,
+      "Depth": 35,
+      "Mix": 25,
+      "Voices": "6"
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/2",
+      "Feedback": 55,
+      "Mix": 35,
+      "Stereo": true
+    }},
+    {"block": "Party Verb", "on": true, "set": {
+      "Mode": "Ascention",
+      "Time": 85,
+      "Mix": 45
+    }}
+  ]
+}

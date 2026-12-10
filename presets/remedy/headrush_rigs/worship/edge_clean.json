@@ -1,0 +1,43 @@
+{
+  "name": "Worship - Edge Clean",
+  "note": "The modern worship clean: an AC30 on the edge, a light compressor, dotted-eighth delay and a plate. Tap the tempo to the song. Slot 3 is a Klon-style drive. NAM capture: tone 82521 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Glorious Drive", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 65
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 82521, "model": "VX TB30 BR Edge0 BAL2 CAB FREE"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/16",
+      "Feedback": 35,
+      "Mix": 25,
+      "Stereo": true,
+      "HiCut": 4500
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Long Plate",
+      "Decay": 55,
+      "Mix": 30
+    }}
+  ]
+}

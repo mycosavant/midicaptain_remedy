@@ -1,0 +1,35 @@
+{
+  "name": "Jazz - JC Clean",
+  "note": "The Roland Jazz Chorus with the bright switch off: flat, clear and loud. Slot 6 is the JC's chorus. NAM capture: tone 10912 by TONE3000 on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 25,
+      "Level": 55
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 10912, "model": "Roland JC 120B Jazz Chorus: Bright Off, SM57", "file": "Neural Amp Modeler/Tone 3000/Roland JC 120B Jazz ChorusX Bright Off_ SM57.nam"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Dim Chorus", "on": false, "set": {
+      "Mode": false,
+      "Two": true,
+      "Mix": 50
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": false,
+      "Delay": 320,
+      "Feedback": 15,
+      "Mix": 12
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Jazz Club",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}
