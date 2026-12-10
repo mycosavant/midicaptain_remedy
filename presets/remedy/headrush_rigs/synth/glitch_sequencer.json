@@ -1,0 +1,48 @@
+{
+  "name": "Synth - Glitch Sequencer",
+  "note": "Chops the guitar into a stuttering, tempo-locked pattern, then scatters it through a random granular delay. Slot 2 crushes it to 8 bits.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "C",
+      "Mix": 60
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "84 J-120H",
+      "GainA": 30,
+      "Bass": 50,
+      "Mid": 50,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Silver Cone",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Kill Seq", "set": {
+      "PattA": "Breaky 3",
+      "SpeedA": "x 1",
+      "Sync": "BPM",
+      "ModPreset": "None"
+    }},
+    {"block": "Grain Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/8",
+      "Feedback": 40,
+      "Mix": 35,
+      "Direction": "Random",
+      "Spray": 200,
+      "RandomPitch": 40,
+      "PitchQuant": "Oct"
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Room",
+      "Time": 1.2,
+      "Size": 40,
+      "Mix": 18
+    }}
+  ]
+}

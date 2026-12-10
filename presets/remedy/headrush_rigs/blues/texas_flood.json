@@ -1,0 +1,39 @@
+{
+  "name": "Blues - Texas Flood",
+  "note": "SRV: a Super Reverb on the edge, pushed by a Tube Screamer with the drive low and the level high. Slot 6 is a Uni-Vibe for the slow, watery songs. NAM capture: tone 88775 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": true, "set": {
+      "Drive": 12,
+      "Tone": 60,
+      "Level": 85
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 88775, "model": "FNDR BFSR VB Edge WRM2 CAB FREE"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Vibe Phaser", "on": false, "set": {
+      "Rate": 2.5,
+      "Depth": 70,
+      "Mode": "Chorus"
+    }},
+    {"block": "Tape Echo", "on": false, "set": {
+      "Sync": false,
+      "Delay": 360,
+      "Feedback": 20,
+      "Mix": 16,
+      "Wow": 15
+    }},
+    {"block": "Spring Reverb", "on": true, "set": {
+      "Decay": 2.4,
+      "Mix": 22
+    }}
+  ]
+}

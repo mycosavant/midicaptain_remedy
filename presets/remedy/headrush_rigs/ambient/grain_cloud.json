@@ -1,0 +1,45 @@
+{
+  "name": "Ambient - Grain Cloud",
+  "note": "A clean Two-Rock into a granular delay that scatters fragments of what you play, some an octave up, into a long ambient reverb. Slot 7's Freeze holds the cloud. NAM capture: tone 104093 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 104093, "model": "AATR SX3 Clean BAL3 CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "AIR Vibrato", "on": false, "set": {
+      "Rate": 0.4,
+      "Depth": 20
+    }},
+    {"block": "Grain Delay", "on": true, "set": {
+      "Sync": false,
+      "Delay": 450,
+      "Feedback": 55,
+      "Mix": 45,
+      "Length": 180,
+      "Spray": 300,
+      "Spread": 80,
+      "RandomPitch": 25,
+      "Pitch": 12,
+      "PitchQuant": "Oct",
+      "Smooth": 70,
+      "Direction": "Random"
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Ambient",
+      "Time": 12,
+      "Size": 90,
+      "Mix": 45
+    }}
+  ]
+}

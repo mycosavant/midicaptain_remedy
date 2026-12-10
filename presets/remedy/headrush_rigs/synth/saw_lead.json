@@ -1,0 +1,41 @@
+{
+  "name": "Synth - Saw Lead",
+  "note": "A detuned supersaw lead that follows your playing; it tracks best one note at a time. Raise the synth's DryVol to blend the guitar back in.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    null,
+    null,
+    {"block": "Hybrid", "set": {
+      "Shape": "Super Saw 1",
+      "Setup": "Detune 2",
+      "Cutoff": 60,
+      "Reso": 30,
+      "FiltDepth": 40,
+      "Attack": 5,
+      "Release": 30,
+      "DryVol": 0,
+      "SynthVol": 75
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.5,
+      "Depth": 30,
+      "Mix": 25
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/8",
+      "Feedback": 30,
+      "Mix": 22,
+      "Stereo": true
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Hall",
+      "Time": 3,
+      "Size": 70,
+      "Mix": 25
+    }}
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "NAM - Dumble ODS 102",
+  "note": "Robben Ford's Dumble Overdrive Special #102, main drive setting. Amp only, so slot 5 holds a 2x12 open-back IR. NAM capture: tone 30435 by slamminmofo on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 30435, "model": "SLAMMIN_DUMBLE_FORD_OD_PAB_MAIN_S"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "IR", "set": {
+      "IR": "Impulse Responses/HeadRush/Twin212OB/Twin212OB_121_Balanced.wav"
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 22,
+      "Mix": 14,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ]
+}

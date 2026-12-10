@@ -1,0 +1,48 @@
+{
+  "name": "Blues - Slow Burn Lead",
+  "note": "Gary Moore-style slow-blues lead: a Tube Screamer-modded 800 with long sustain, a darkened delay and a hall. Made for a Les Paul.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": true, "set": {
+      "Drive": 20,
+      "Tone": 50,
+      "Level": 75
+    }},
+    {"block": "Amp", "set": {
+      "Type": "82 Lead 800 TS Mod",
+      "GainA": 55,
+      "Bass": 50,
+      "Mid": 70,
+      "Treble": 55,
+      "Presence": 50,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "4x12 Classic 30W",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Chorus", "on": false, "set": {
+      "Rate": 0.7,
+      "Depth": 30,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": false,
+      "Delay": 460,
+      "Feedback": 28,
+      "Mix": 18,
+      "HiCut": 3500
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Concert Hall",
+      "Decay": 45,
+      "Mix": 20
+    }}
+  ]
+}

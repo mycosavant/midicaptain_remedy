@@ -6,6 +6,7 @@ network as the Core.
 
 ```bash
 cd presets/remedy
+python headrush_rig_build.py build headrush_rigs/blues/*.json --skip-existing
 python headrush_rig_build.py build headrush_rigs/clean.json
 python headrush_rig_build.py dump "My Rig" -o headrush_rigs/my_rig.json
 python headrush_rig_build.py check headrush_rigs/my_rig.json
@@ -13,33 +14,103 @@ python headrush_rig_build.py blocks Reverb
 ```
 
 If `headrushcore.local` doesn't resolve, pass the Core's IP address with
-`--core 192.168.x.y`.
+`--core 192.168.x.y`. Building several files at once puts the Core back on the
+rig it started on when it's done.
 
-## The starter pack
+## The packs
 
-| File | Rig | Amp | Cab |
-|---|---|---|---|
-| clean.json | Remedy Clean | 65 Black SR | 4x10 Black SR |
-| crunch.json | Remedy Crunch | 68 Plexiglas 50W | 4x12 Green 25W |
-| lead.json | Remedy Lead | 82 Lead 800 100W | 4x12 Classic 30W |
-
-All three use the same slots, so a block switch does the same job on every rig:
-
-| Slot | Block | On/off CC |
+| Folder | Rigs | What's in it |
 |---|---|---|
-| 1 | Gate | 75 |
-| 2 | Gray Comp | 76 |
-| 3 | Greener (drive) | 77 |
-| 4 | Amp | 78 |
-| 5 | Cab | 79 |
-| 6 | Chorus | 80 |
-| 7 | Dyn Delay | 81 |
-| 8 | Reverb | 82 |
+| `blues/` | 7 | Texas Flood, Chicago Tweed, Bluesbreaker, Voodoo Fuzz, Smooth Dumble, Slow Burn Lead, Delta Slide |
+| `ambient/` | 6 | Shimmer Swell, Grain Cloud, Reverse Dream, Frozen Pad, Lo-Fi Tape, Machine Elves |
+| `worship/` | 6 | Edge Clean, Dotted Eighth, Swell Pad, Drive Stack, Soaring Lead, Ambient Bed |
+| `jazz/` | 6 | JC Clean, Polytone, Blackface Archtop, Twin Warm, Fusion Lead, Organ Trio |
+| `synth/` | 8 | Saw Lead, Sub Bass, Arp Machine, Glitch Sequencer, Bit Crusher, Stutter Gate, Electric Piano, Envelope Funk |
+| `nam/` | 21 | One rig per classic amp, all NAM captures (list below) |
+| (top level) | 3 | Remedy Clean, Remedy Crunch, Remedy Lead: built-in blocks only |
 
-They use only the Core's built-in blocks, with no IRs or clones, so they don't
-depend on files being on your Core. Built and verified on a Core running
-software 5.2.0. They're starting points, not finished tones: nobody has matched
-the levels by ear yet, so set each rig's Amp Level to taste and save.
+Rig names on the Core start with the pack ("Blues - Texas Flood"), so each pack
+sorts together. Each file's `"note"` says what the rig is for and what its
+spare slots do.
+
+Every rig uses the same slots, so a block switch does the same job on all of
+them (the Core's "Block n on/off" CC is 74 + n):
+
+| Slot | Job | On/off CC |
+|---|---|---|
+| 1 | Gate, volume swell or wah | 75 |
+| 2 | Compressor (or freeze, octave, crusher) | 76 |
+| 3 | Drive or boost | 77 |
+| 4 | Amp, NAM capture or synth | 78 |
+| 5 | Cab or IR (empty when the capture includes the cab) | 79 |
+| 6 | Modulation | 80 |
+| 7 | Delay | 81 |
+| 8 | Reverb | 82 |
+| 9 | Extra (second delay, second drive, EQ) | 83 |
+
+The genre packs mix the Core's own amps with NAM captures; the synth pack
+uses the Core's guitar-to-synth blocks (Hybrid, Electric, DB-33), which track
+the pitch you play. Delays with a note value (`"Delay": "3/16"`) follow the
+tempo, so tap it to the song.
+
+These are starting points dialed from each amp's known settings, not tones
+matched by ear. The NAM captures are set to Normalize, which evens out their
+levels, but the built-in amps aren't level-matched yet: play through a pack,
+set each rig's level to taste, and save.
+
+## NAM captures from Tone3000
+
+The Core has a Tone3000 client built in (its web editor's Tone 3000 tab). A
+block with a `"tone3000"` entry names a model there, and `build` has the Core
+download it into `Neural Amp Modeler/Tone 3000/` if it doesn't have it yet.
+Nothing is copied through this repo: the Core must be signed in to Tone3000,
+and each capture stays under its creator's Tone3000 license.
+
+```json
+{"block": "Neural Amp Modeler",
+ "tone3000": {"tone": 88775, "model": "FNDR BFSR VB Edge WRM2 CAB FREE"},
+ "set": {"OutputMode": "Normalize", "Gate": false}}
+```
+
+`"tone"` is the number at the end of the capture's Tone3000 address, and
+`"model"` the model's name within it (a capture can hold several). If you
+already have the model under another file name, add
+`"file": "Neural Amp Modeler/..."` and that copy is used instead.
+
+The picks favour full-rig (amp and cab) captures by verified creators, most of
+them AmalgamAudio's, ranked by downloads and favourites on Tone3000:
+
+| Rig | Capture (Tone3000 tone) | By |
+|---|---|---|
+| Super Reverb 65 | Fender Super Reverb 1965, edge of breakup (88775) | AmalgamAudio |
+| Deluxe Reverb | Fender Deluxe Reverb reissue, clean (69174) | AmalgamAudio |
+| Twin Reverb 65 | Fender '65 Twin Reverb reissue (89797) | Auto Guitar Rig |
+| Tweed Deluxe 57 | Fender Tweed Deluxe 5E3 1957, crunch (90842) | AmalgamAudio |
+| Bassman 5F6-A | Eric Clapton's Fender Bassman 5F6-A (84556) | Clay Bennett |
+| AC30 Top Boost 64 | 1964 Vox AC30 Top Boost, edge of breakup (82521) | AmalgamAudio |
+| Matchless HC-30 | Matchless HC-30 EF86, edge of breakup (110434) | AmalgamAudio |
+| Two-Rock SSS Clean | Two-Rock SSS, clean (104093) | AmalgamAudio |
+| Dumble ODS 102 | Dumble ODS #102, Robben Ford's (30435), amp only + IR | slamminmofo |
+| JTM45 Bluesbreaker | 1966 Marshall 1962 Bluesbreaker, crunch (77706) | AmalgamAudio |
+| Plexi 1969 | Marshall JMP-50 Lead 1969, crunch (65578) | AmalgamAudio |
+| JCM800 2203 | Marshall JMP-100 2203 / JCM800 1975 (98643) | AmalgamAudio |
+| JCM900 4100 | Marshall JCM 900 4100 (45684), amp only + IR | Deathblossom Audio |
+| Soldano SLO-100 | Soldano SLO-100, drive (108393) | AmalgamAudio |
+| Peavey 5150 | Peavey 5150 + Mesa 4x12 full rig (32868) | jpisoutoftune |
+| Dual Rectifier | Mesa 90s Dual Rectifier, red modern (87866) | Mad Hatter Amp Lab |
+| Mark IIC+ Thrash | Mesa Mark IIC+, "puppet" (79375) | sxntpl |
+| Friedman BE-100 | Friedman BE-100 Deluxe, BE channel (117833) | AmalgamAudio |
+| Bogner Uberschall | Bogner Uberschall MKII (69300) | AmalgamAudio |
+| Diezel VH4 | Diezel VH4 channel 3 (89509) | AmalgamAudio |
+| Revv Generator | Revvolutionary (68986) | primalnerd |
+
+The genre packs use more: Roland JC-120 (10912, TONE3000), Polytone Mini Brute
+(56824, matz), Mesa Mark IIC+ (41228, siamsiamguite) and Match Brave (80592,
+Tone Junkie).
+
+The amp-only captures use IRs that come with the Core (`Impulse
+Responses/HeadRush/...`) or that it already had (`Choptones/...`); `check`
+reports any IR your Core doesn't have.
 
 ## Rig files
 
@@ -47,17 +118,21 @@ Slots are listed in chain order, up to 14; `null` leaves a slot empty. Each
 block takes `"on"` (true or false) and `"set"`, the parameters to change.
 Anything left out keeps the Core's default for a new block. Names and values are
 what `dump` writes and the Core's screen shows: `"Type": "65 Black SR"`,
-`"Delay": "1/4"` (with `"Sync": true`), `"Mix": 25`.
+`"Delay": "1/4"` (with `"Sync": true`), `"Mix": 25`. File parameters (an IR, a
+NAM model) are paths from the top of the Core's storage, with no leading
+slash: `"IR": "Impulse Responses/HeadRush/Jr112/Jr112_57_Room.wav"`.
 
-`check` tests a file against the Core's own limits without changing anything:
-block and parameter names, ranges, and choices, with suggestions for typos.
-`build` checks first, then creates the rig, reads every value back, and saves
-only if they all match. It never overwrites a rig, and it won't start while the
+`check` tests files against the Core's own limits without changing anything:
+block and parameter names, ranges, choices and files, with suggestions for
+typos. `build` checks first, downloads any Tone3000 models, then creates each
+rig, reads every value back, makes sure every file loaded, and saves only if
+everything matches. It never overwrites a rig, and it won't start while the
 loaded rig has unsaved changes.
 
 Known limits:
 
 - Blocks with Double Mode on are built single; the second side isn't captured.
-- Files the rig points at (IRs, amp clones, NAM models) aren't copied. A rig
-  dumped from one Core builds on another only if it has the same files.
+- Files the rig points at (IRs, amp clones, NAM models) aren't copied, except
+  Tone3000 models, which the Core downloads itself. A rig dumped from one Core
+  builds on another only if it has the same files.
 - Scenes, Hardware Assign and footswitch assignments aren't in the file yet.

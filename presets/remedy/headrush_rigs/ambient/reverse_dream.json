@@ -1,0 +1,51 @@
+{
+  "name": "Ambient - Reverse Dream",
+  "note": "Everything played comes back backwards half a bar later, through a tape echo and a big hall. Play slowly and leave space.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 22,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Cond 87"
+    }},
+    {"block": "AIR Vibrato", "on": true, "set": {
+      "Rate": 0.5,
+      "Depth": 15
+    }},
+    {"block": "Reverse Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/2",
+      "Feedback": 35,
+      "Mix": 50
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Hall",
+      "Time": 6,
+      "Size": 80,
+      "Mix": 40
+    }},
+    {"block": "Tape Echo", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/8",
+      "Feedback": 35,
+      "Mix": 22,
+      "Wow": 25
+    }}
+  ]
+}

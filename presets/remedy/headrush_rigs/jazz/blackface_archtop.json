@@ -1,0 +1,45 @@
+{
+  "name": "Jazz - Blackface Archtop",
+  "note": "A blackface Twin with the treble down and the bass up, a ribbon mic and a touch of spring. Clean at any volume.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "DynIII Comp", "on": true, "set": {
+      "Threshold": -22,
+      "Ratio": 2.5,
+      "Attack": 25,
+      "Release": 250,
+      "Gain": 3
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 25,
+      "Bass": 60,
+      "Mid": 45,
+      "Treble": 38,
+      "Master": 55,
+      "Bright": false
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Ribbon 121"
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.5,
+      "Depth": 20,
+      "Mix": 15
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": false,
+      "Delay": 320,
+      "Feedback": 15,
+      "Mix": 12
+    }},
+    {"block": "Spring Reverb", "on": true, "set": {
+      "Decay": 2.0,
+      "Mix": 14
+    }}
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Synth - Bit Crusher",
+  "note": "Broken-console fuzz: an octave fuzz into a bit crusher and a ring modulator. Ugly on purpose. Slot 6 sweeps a resonant filter across it.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -55
+    }},
+    {"block": "Oct Fuzz", "on": true, "set": {
+      "Drive": 70,
+      "Volume": 55
+    }},
+    {"block": "8-Bit Crush", "on": true, "set": {
+      "Mode": "F",
+      "Mix": 80
+    }},
+    {"block": "Amp", "set": {
+      "Type": "84 J-120H",
+      "GainA": 30,
+      "Bass": 50,
+      "Mid": 50,
+      "Treble": 50,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Silver Cone",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "AIR Filter", "on": false, "set": {
+      "Mode": "24dB",
+      "Freq": 800,
+      "Reso": 60,
+      "LFODepth": 70,
+      "LFOSync": true,
+      "LFORate": "1/4",
+      "Mix": 100
+    }},
+    {"block": "Ring Mod", "on": false, "set": {
+      "Rate": 600,
+      "Mix": 50
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "NonLinear",
+      "Time": 1,
+      "Size": 40,
+      "Mix": 20
+    }}
+  ]
+}

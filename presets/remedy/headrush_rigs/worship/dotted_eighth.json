@@ -1,0 +1,55 @@
+{
+  "name": "Worship - Dotted Eighth",
+  "note": "The rhythmic delay part (\"Where the Streets Have No Name\"-style): a dotted-eighth repeat against a quarter-note one, on a chimey AC. Tap the tempo; let the delays play the rhythm.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 35,
+      "Level": 55
+    }},
+    {"block": "Glorious Drive", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 65
+    }},
+    {"block": "Amp", "set": {
+      "Type": "66 AC Hi Boost",
+      "GainA": 40,
+      "Bass": 45,
+      "Treble": 60,
+      "Master": 55
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 AC Blue",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/16",
+      "Feedback": 40,
+      "Mix": 32,
+      "Stereo": true,
+      "HiCut": 5000
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Long Plate",
+      "Decay": 50,
+      "Mix": 25
+    }},
+    {"block": "AIR Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 20,
+      "Mix": 15
+    }}
+  ]
+}

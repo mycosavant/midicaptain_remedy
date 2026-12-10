@@ -1,0 +1,36 @@
+{
+  "name": "Jazz - Organ Trio",
+  "note": "Turns the guitar into a Hammond with a Leslie: drawbars 888000000 and third-harmonic percussion. Play single notes or simple voicings; the Core tracks the pitch.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    null,
+    null,
+    {"block": "DB-33", "set": {
+      "Drawbar1": "8",
+      "Drawbar2": "8",
+      "Drawbar3": "8",
+      "Drawbar4": "0",
+      "Drawbar5": "0",
+      "Drawbar6": "0",
+      "Drawbar7": "0",
+      "Drawbar8": "0",
+      "Drawbar9": "0",
+      "Perc": "3rd Soft",
+      "RotOn": true,
+      "VibOn": true,
+      "VibMode": "C3",
+      "DryVol": 0,
+      "SynthVol": 80
+    }},
+    null,
+    null,
+    null,
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Jazz Club",
+      "Decay": 35,
+      "Mix": 15
+    }}
+  ]
+}

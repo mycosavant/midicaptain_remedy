@@ -1,0 +1,41 @@
+{
+  "name": "Blues - Smooth Dumble",
+  "note": "Robben Ford's own Dumble Overdrive Special (#102) on its bluesy drive setting: thick, vocal, and touch-sensitive. An amp-only capture, so slot 5 holds an open-back 2x12 IR. NAM capture: tone 30435 by slamminmofo on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Budda Comp", "on": false, "set": {
+      "Compression": 35,
+      "Level": 50
+    }},
+    {"block": "Glorious Drive", "on": false, "set": {
+      "Drive": 20,
+      "Tone": 50,
+      "Level": 65
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 30435, "model": "SLAMMIN_DUMBLE_FORD_OD_BLUESY_S"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "IR", "set": {
+      "IR": "Impulse Responses/HeadRush/Twin212OB/Twin212OB_121_Balanced.wav"
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 22,
+      "Mix": 14
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Plate",
+      "Decay": 40,
+      "Mix": 16
+    }}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Ambient - Shimmer Swell",
+  "note": "Picked notes fade in with no attack, and a shimmer reverb an octave up turns them into a pad. Slot 1 is the swell; turn it off to play normally.",
+  "blocks": [
+    {"block": "Auto Swell", "on": true, "set": {
+      "Mode": "Slow",
+      "Attack": 600,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 35,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "64 Black Lux Norm",
+      "GainA": 25,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "1x12 Black Panel Lux",
+      "MicType": "Cond 87"
+    }},
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.4,
+      "Depth": 35,
+      "Mix": 25,
+      "Voices": "4"
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 45,
+      "Mix": 30,
+      "Stereo": true
+    }},
+    {"block": "Shimmer", "on": true, "set": {
+      "Interval": "+ 1 Oct",
+      "ReverbTime": 85,
+      "Mix": 45,
+      "Tone": 55
+    }}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "Worship - Swell Pad",
+  "note": "For the quiet parts: volume swells into a shimmer, over a Matchless that stays clean. Hold a chord and let it ring under the keys. NAM capture: tone 80592 by Tone Junkie on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": true, "set": {
+      "Mode": "Slow",
+      "Attack": 700,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 35,
+      "Level": 55
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 80592, "model": "Match Brave Lo"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.4,
+      "Depth": 30,
+      "Mix": 25,
+      "Voices": "4"
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 50,
+      "Mix": 35,
+      "Stereo": true
+    }},
+    {"block": "Shimmer", "on": true, "set": {
+      "Interval": "+ 1 Oct",
+      "ReverbTime": 90,
+      "Mix": 50,
+      "Tone": 50
+    }}
+  ]
+}

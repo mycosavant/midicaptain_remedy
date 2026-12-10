@@ -1,0 +1,49 @@
+{
+  "name": "Ambient - Machine Elves",
+  "note": "Strange and shifting: a pitch-shifting reverb mode, a slow filter sweep and a delay a fifth up. Slot 9 tries the other Party Verb modes: Asgard, Ominous, Sparkle.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 22,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Cond 87"
+    }},
+    {"block": "AIR Filter", "on": true, "set": {
+      "Mode": "BP",
+      "Freq": 900,
+      "Reso": 40,
+      "LFODepth": 60,
+      "LFOSync": false,
+      "LFORate": 0.2,
+      "Mix": 50
+    }},
+    {"block": "Pitch Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/8",
+      "Mode": "+7 Semi",
+      "Fdbk": 40,
+      "Mix": 35
+    }},
+    {"block": "Party Verb", "on": true, "set": {
+      "Mode": "Machine Elves",
+      "Time": 75,
+      "Mix": 45
+    }}
+  ]
+}

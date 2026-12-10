@@ -1,0 +1,39 @@
+{
+  "name": "NAM - Twin Reverb 65",
+  "note": "Fender '65 Twin Reverb reissue, clean: loud, glassy headroom. NAM capture: tone 89797 by Auto Guitar Rig on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 89797, "model": "Fender 65' Twin Reverb_2x12_CLEAN_SM57"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Spring Reverb", "on": true, "set": {
+      "Decay": 2.4,
+      "Mix": 18
+    }}
+  ]
+}

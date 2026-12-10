@@ -1,0 +1,48 @@
+{
+  "name": "Worship - Drive Stack",
+  "note": "Two stacked drives into a clean Two-Rock: slot 3 is a Klon-style for the verse, slot 9 a Tube Screamer on top for the bridge. The amp stays clean; the pedals do the work. NAM capture: tone 104093 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 500,
+      "Threshold": 20
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Glorious Drive", "on": true, "set": {
+      "Drive": 35,
+      "Tone": 55,
+      "Level": 65
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 104093, "model": "AATR SX3 Clean BAL3 CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/16",
+      "Feedback": 30,
+      "Mix": 22,
+      "Stereo": true,
+      "HiCut": 4500
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Concert Hall",
+      "Decay": 50,
+      "Mix": 25
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 40,
+      "Tone": 55,
+      "Level": 70
+    }}
+  ]
+}

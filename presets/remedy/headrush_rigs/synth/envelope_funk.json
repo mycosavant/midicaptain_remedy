@@ -1,0 +1,45 @@
+{
+  "name": "Synth - Envelope Funk",
+  "note": "An octave below into an auto-wah that opens the harder you pick, then a fuzz in slot 3. Synth-funk on a guitar.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Octaves", "on": true, "set": {
+      "OctaveA": 70,
+      "OctaveB": 0,
+      "Mix": 50
+    }},
+    {"block": "Oct Fuzz", "on": false, "set": {
+      "Drive": 55,
+      "Volume": 50
+    }},
+    {"block": "Amp", "set": {
+      "Type": "67 Black Duo",
+      "GainA": 25,
+      "Bass": 50,
+      "Mid": 50,
+      "Treble": 55,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "2x12 Black Panel Duo",
+      "MicType": "Dyn 57"
+    }},
+    {"block": "Env Filter", "on": true, "set": {
+      "Sensitivity": 65,
+      "Range": 70
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/8",
+      "Feedback": 20,
+      "Mix": 15
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Small Room",
+      "Decay": 30,
+      "Mix": 12
+    }}
+  ]
+}

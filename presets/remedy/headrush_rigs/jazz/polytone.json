@@ -1,0 +1,38 @@
+{
+  "name": "Jazz - Polytone",
+  "note": "The Polytone Mini Brute, the small amp behind decades of jazz gigs: dark, round and warm. Built for an archtop on the neck pickup. NAM capture: tone 56824 by matz on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "DynIII Comp", "on": false, "set": {
+      "Threshold": -20,
+      "Ratio": 3,
+      "Attack": 20,
+      "Release": 200,
+      "Gain": 3
+    }},
+    null,
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 56824, "model": "Polytone Mini Brute III - 15\""}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.5,
+      "Depth": 20,
+      "Mix": 15
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": false,
+      "Delay": 320,
+      "Feedback": 15,
+      "Mix": 12
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Jazz Club",
+      "Decay": 30,
+      "Mix": 12
+    }}
+  ]
+}

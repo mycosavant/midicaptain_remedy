@@ -1,0 +1,51 @@
+{
+  "name": "Ambient - Lo-Fi Tape",
+  "note": "A worn cassette: a small Princeton, a wobbly tape echo with hiss, a slow tremolo, and the top end rolled off. Bedroom-pop and lo-fi beats.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": true, "set": {
+      "Sustain": 50,
+      "Level": 55
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "65 Black Prince",
+      "GainA": 35,
+      "Bass": 55,
+      "Mid": 50,
+      "Treble": 45,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "1x12 Black Panel Lux",
+      "MicType": "Ribbon 121"
+    }},
+    {"block": "Tube Tremolo", "on": true, "set": {
+      "Rate": 2.5,
+      "Depth": 30
+    }},
+    {"block": "Tape Echo", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 25,
+      "Wow": 65,
+      "Hiss": true,
+      "HeadTilt": 30
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Small Room",
+      "Decay": 40,
+      "Mix": 20
+    }},
+    {"block": "Ten Freq EQ", "on": true, "set": {
+      "Gain16k": -12,
+      "Gain8k": -9,
+      "Gain4k": -4,
+      "Gain31": -8,
+      "Gain125": 2
+    }}
+  ]
+}

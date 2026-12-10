@@ -1,0 +1,40 @@
+{
+  "name": "Synth - Arp Machine",
+  "note": "Hold a chord and the synth arpeggiates it in sixteenths, up and down two octaves, locked to the tempo. Tap the tempo to the song.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -60
+    }},
+    null,
+    null,
+    {"block": "Hybrid", "set": {
+      "Shape": "Saw Sync LFO",
+      "Setup": "Oct 1",
+      "Cutoff": 55,
+      "Reso": 35,
+      "ArpOn": true,
+      "ArpMode": "Up & Down",
+      "ArpRate": "1/16",
+      "ArpOct": "2 (AA'-BB')",
+      "ArpSync": "BPM",
+      "ArpGate": 60,
+      "DryVol": 0,
+      "SynthVol": 75
+    }},
+    null,
+    null,
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/16",
+      "Feedback": 30,
+      "Mix": 20,
+      "Stereo": true
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Hall",
+      "Time": 2.5,
+      "Size": 60,
+      "Mix": 20
+    }}
+  ]
+}

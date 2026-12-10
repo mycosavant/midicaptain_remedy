@@ -1,0 +1,49 @@
+{
+  "name": "Ambient - Frozen Pad",
+  "note": "Turn slot 2 (Hold) on to freeze the chord you're playing into a drone, then play over it. The Ambi Verb turns your playing into a synth-like pad.",
+  "blocks": [
+    {"block": "Auto Swell", "on": true, "set": {
+      "Mode": "Slow",
+      "Attack": 400,
+      "Threshold": 20
+    }},
+    {"block": "Hold", "on": false, "set": {
+      "Attack": "400 ms",
+      "Release": "3.2 s",
+      "Mix": 100
+    }},
+    null,
+    {"block": "Amp", "set": {
+      "Type": "65 Black SR",
+      "GainA": 20,
+      "Bass": 50,
+      "Mid": 45,
+      "Treble": 50,
+      "Master": 50
+    }},
+    {"block": "Cab", "set": {
+      "CabType": "4x10 Black SR",
+      "MicType": "Cond 87"
+    }},
+    {"block": "Multi Chorus", "on": true, "set": {
+      "Rate": 0.3,
+      "Depth": 40,
+      "Mix": 30,
+      "Voices": "6"
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/2",
+      "Feedback": 50,
+      "Mix": 30,
+      "Stereo": true
+    }},
+    {"block": "Ambi Verb", "on": true, "set": {
+      "Attack": 60,
+      "Release": 70,
+      "Mod": 50,
+      "Tone": 45,
+      "Mix": 50
+    }}
+  ]
+}
