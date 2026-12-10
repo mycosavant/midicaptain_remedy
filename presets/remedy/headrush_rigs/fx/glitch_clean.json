@@ -1,0 +1,73 @@
+{
+  "name": "FX - Glitch Clean",
+  "note": "Slots 9-14 are momentary effects for the MIDI Captain's HR MOMENT page: STUTTER, FREEZE, CHOP (square tremolo), OCTAVE, CRUSH, REVERSE, each on only while its switch is held. The stutter and chop follow the tempo, so tap it. On a clean Twin. NAM capture: tone 89797 by Auto Guitar Rig on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 75
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 89797, "model": "Fender 65' Twin Reverb_2x12_CLEAN_SM57"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/16",
+      "Feedback": 30,
+      "Mix": 20,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Plate",
+      "Decay": 40,
+      "Mix": 18
+    }},
+    {"block": "Splicer", "on": false, "set": {
+      "Category": "Simple 2",
+      "Pattern": "4",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Hold", "on": false, "set": {
+      "Attack": "200 ms",
+      "Release": "1.0 s",
+      "Mix": 100,
+      "Level": 0
+    }},
+    {"block": "Tremolo", "on": false, "set": {
+      "Sync": true,
+      "Rate": "1/16",
+      "Depth": 100,
+      "Shape": 100
+    }},
+    {"block": "Wham", "on": false, "set": {
+      "Mode": "+ 1 Oct",
+      "Pitch": 100
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "F",
+      "Mix": 100
+    }},
+    {"block": "Reverse Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 100
+    }}
+  ]
+}

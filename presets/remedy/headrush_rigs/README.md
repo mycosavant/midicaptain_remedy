@@ -26,7 +26,9 @@ rig it started on when it's done.
 | `worship/` | 6 | Edge Clean, Dotted Eighth, Swell Pad, Drive Stack, Soaring Lead, Ambient Bed |
 | `jazz/` | 6 | JC Clean, Polytone, Blackface Archtop, Twin Warm, Fusion Lead, Organ Trio |
 | `synth/` | 8 | Saw Lead, Sub Bass, Arp Machine, Glitch Sequencer, Bit Crusher, Stutter Gate, Electric Piano, Envelope Funk |
-| `nam/` | 21 | One rig per classic amp, all NAM captures (list below) |
+| `nam/` | 22 | One rig per classic amp, all NAM captures (list below) |
+| `drone/` | 5 | Builder, Tanpura, Doom Wall, Cathedral, Grain Field |
+| `fx/` | 3 | Glitch Clean, Glitch Crunch, Glitch Lead: momentary-effect playgrounds |
 | (top level) | 3 | Remedy Clean, Remedy Crunch, Remedy Lead: built-in blocks only |
 
 Rig names on the Core start with the pack ("Blues - Texas Flood"), so each pack
@@ -47,6 +49,25 @@ them (the Core's "Block n on/off" CC is 74 + n):
 | 7 | Delay | 81 |
 | 8 | Reverb | 82 |
 | 9 | Extra (second delay, second drive, EQ) | 83 |
+
+The drone and fx rigs add a momentary bank in slots 9-14, all saved off, for
+the MIDI Captain's HR MOMENT page (each effect is on only while its switch is
+held):
+
+| Slot | Effect | Block | CC |
+|---|---|---|---|
+| 9 | STUTTER | Splicer, tempo-synced | 83 |
+| 10 | FREEZE (fx) / BLOOM (drone) | Hold / Feedback | 84 |
+| 11 | CHOP | Tremolo, square, 1/16 | 85 |
+| 12 | OCTAVE | Wham, +1 octave | 86 |
+| 13 | CRUSH | 8-Bit Crush | 87 |
+| 14 | REVERSE | Reverse Delay, 100% wet | 88 |
+
+The drone rigs change slots 1-8: 1 swell, 2 drive, 3 DRONE A (Hold), 4 DRONE B
+(Hold 2), 5 amp, 6 filter or modulation, 7 delay, 8 reverb. Play a note and
+switch slot 3 on to hold it, stack a second with slot 4, then turn the swell off
+and play over it. The drive sits before the holds, so it dirties your playing
+and not the drone. The MIDI Captain's HR DRONE page has these switches.
 
 The genre packs mix the Core's own amps with NAM captures; the synth pack
 uses the Core's guitar-to-synth blocks (Hybrid, Electric, DB-33), which track
@@ -103,6 +124,7 @@ them AmalgamAudio's, ranked by downloads and favourites on Tone3000:
 | Bogner Uberschall | Bogner Uberschall MKII (69300) | AmalgamAudio |
 | Diezel VH4 | Diezel VH4 channel 3 (89509) | AmalgamAudio |
 | Revv Generator | Revvolutionary (68986) | primalnerd |
+| 3rd Power American Dream | 3rd Power American Dream MK II, brownface (6129), amp only + V30 2x12 IR | slamminmofo |
 
 The genre packs use more: Roland JC-120 (10912, TONE3000), Polytone Mini Brute
 (56824, matz), Mesa Mark IIC+ (41228, siamsiamguite) and Match Brave (80592,

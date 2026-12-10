@@ -29,6 +29,11 @@ CC = dict(
     loop_play=69, loop_rec=70, loop_insert=71, loop_peel=72, loop_mute=73, loop_reverse=74,
     looper_screen=91, tuner=92, stomp_mode=94, rig_mode=97,
 )
+BLOCK1 = 75  # "Block n on/off" is CC 74 + n
+
+
+def block(slot: int) -> int:
+    return BLOCK1 + slot - 1
 
 L = 48  # firmware palette level (config::color); brightness setting scales it
 RED, GREEN, BLUE = [L, 0, 0], [0, L, 0], [0, 0, L]
@@ -44,6 +49,21 @@ def cc(n: int) -> dict:
 
 def btn(label, color, press=NONE, hold=NONE, group=0) -> dict:
     return {"label": label, "color": color, "on_press": press, "on_long_press": hold, "group": group}
+
+
+# A block's on/off CC flips the block on any value from 64 up and ignores
+# lower values (checked on a Core running 5.2.0). So a latching switch sends
+# 127 on every press ("trigger": the MIDI Captain flips its own LED), and a
+# momentary switch sends 127 on the press and 127 again on the release. The
+# firmware's own momentary mode sends 0 on release, which the Core ignores.
+def latch(label, color, slot) -> dict:
+    return btn(label, color, {"type": "cc", "cc": block(slot), "value": {"trigger": 127}})
+
+
+def momentary(label, color, slot) -> dict:
+    flip = cc(block(slot))
+    return {**btn(label, color, flip), "press_edge": "down",
+            "on_release": flip, "on_long_release": flip}
 
 
 # UP/DOWN are the same on every page: rig next/previous on a press, so you can
@@ -105,8 +125,34 @@ RIGS = page(
     *[btn(f"RIG {i + 1}", CYAN, {"type": "pc", "program": i}, group=1) for i in range(8)],
 )
 
+# Block switches for the rig packs in headrush_rigs/, which share a slot
+# layout. LEDs track the MIDI Captain's presses, not the Core: if a block is
+# switched on the Core, or a rig loads with it on, the LED can read inverted
+# until the next press.
+STOMPS = page(
+    "HR STOMPS",
+    latch("GATE/SWELL", WHITE, 1), latch("COMP", BLUE, 2), latch("DRIVE", AMBER, 3), latch("AMP", RED, 4),
+    latch("CAB/IR", RED, 5), latch("MOD", PURPLE, 6), latch("DELAY", GREEN, 7), latch("REVERB", CYAN, 8),
+)
+
+# Hold-to-play effects in slots 9-14 of the drone and fx rigs.
+MOMENT = page(
+    "HR MOMENT",
+    momentary("STUTTER", PINK, 9), momentary("FREEZE", CYAN, 10), momentary("CHOP", AMBER, 11),
+    momentary("OCTAVE", PURPLE, 12), momentary("CRUSH", RED, 13), momentary("REVERSE", BLUE, 14),
+    btn("TAP", WHITE, cc(CC["tap"])), latch("FREEZE LCH", CYAN, 10),
+)
+
+# The drone rigs: slot 3 and 4 hold what you play; slot 2's drive comes before
+# them, so it colours your playing and not the drone.
+DRONE = page(
+    "HR DRONE",
+    latch("SWELL", WHITE, 1), latch("DRIVE", AMBER, 2), latch("DRONE A", GREEN, 3), latch("DRONE B", GREEN, 4),
+    latch("FILTER", PURPLE, 6), latch("DELAY", BLUE, 7), latch("REVERB", CYAN, 8), momentary("BLOOM", PINK, 10),
+)
+
 CONFIG = {
-    "pages": [LIVE, DRUMS, LOOPER, RIGS],
+    "pages": [LIVE, DRUMS, LOOPER, RIGS, STOMPS, MOMENT, DRONE],
     "midi_thru": {f: False for f in ref.THRU_FIELDS},
     "cycles": [],
 }

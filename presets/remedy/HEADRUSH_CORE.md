@@ -69,6 +69,27 @@ hold = 2X loop, 68).
 
 **Page 4, HR RIGS**: RIG 1-8 = Program Change 0-7, lit one at a time.
 
+Pages 5-7 switch blocks by their slot in the rig (the Core's "Block n on/off",
+CC 74 + n), made for the rig packs in `headrush_rigs/`, which share a slot
+layout. The Core flips a block on any value from 64 up and ignores lower ones,
+so these send 127 every time: a latching switch sends it on each press, and a
+momentary switch sends it on the press and again on the release.
+
+**Page 5, HR STOMPS** (latching): GATE/SWELL, COMP, DRIVE, AMP, CAB/IR, MOD,
+DELAY, REVERB = slots 1-8.
+
+**Page 6, HR MOMENT** (on only while held): STUTTER, FREEZE, CHOP, OCTAVE,
+CRUSH, REVERSE = slots 9-14 of the drone and fx rigs; TAP (CC64); FREEZE LCH
+latches slot 10.
+
+**Page 7, HR DRONE** (for the drone rigs, latching): SWELL, DRIVE, DRONE A,
+DRONE B, FILTER, DELAY, REVERB = slots 1, 2, 3, 4, 6, 7, 8; BLOOM (momentary,
+slot 10).
+
+The block LEDs follow the MIDI Captain's own presses. If a block changes on the
+Core itself, or a rig loads with a block on that the LED shows off, the LED
+reads inverted until the next press.
+
 On every page the encoder and expression pedal 1 send CC1 (the Core's external
 expression pedal).
 

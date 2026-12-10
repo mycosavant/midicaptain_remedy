@@ -1,0 +1,82 @@
+{
+  "name": "Drone - Tanpura",
+  "note": "Build it: play a note or chord and switch slot 3 (DRONE A) on to hold it; play another and switch slot 4 (DRONE B) on to stack it. Switch either off to let it fade. Then turn the swell (slot 1) off and play over it; slot 2's drive sits before the holds, so it dirties your playing and not the drone. Hold the root in A and the fifth in B for a raga-style bed; the reverb adds a fifth above everything. Solo in a mode over it (Dorian, Mixolydian, Phrygian). NAM capture: tone 88775 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": true, "set": {
+      "Mode": "Slow",
+      "Attack": 600,
+      "Threshold": 20
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 30,
+      "Tone": 55,
+      "Level": 70
+    }},
+    {"block": "Hold", "on": false, "set": {
+      "Attack": "800 ms",
+      "Release": "3.2 s",
+      "Mix": 100,
+      "Level": 0
+    }},
+    {"block": "Hold 2", "on": false, "set": {
+      "Attack": "800 ms",
+      "Release": "3.2 s",
+      "Mix": 100,
+      "Level": -3
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 88775, "model": "FNDR BFSR VB Edge WRM2 CAB FREE"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "Tube Tremolo", "on": false, "set": {
+      "Rate": 0.8,
+      "Depth": 35
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "3/8",
+      "Feedback": 40,
+      "Mix": 22,
+      "Stereo": true
+    }},
+    {"block": "Party Verb", "on": true, "set": {
+      "Mode": "Fifth",
+      "Time": 80,
+      "Mix": 40
+    }},
+    {"block": "Splicer", "on": false, "set": {
+      "Category": "Simple 2",
+      "Pattern": "4",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Feedback", "on": false, "set": {
+      "Mode": "Octave",
+      "Attack": 600,
+      "Release": 2000,
+      "Mix": 60,
+      "Volume": 70
+    }},
+    {"block": "Tremolo", "on": false, "set": {
+      "Sync": true,
+      "Rate": "1/16",
+      "Depth": 100,
+      "Shape": 100
+    }},
+    {"block": "Wham", "on": false, "set": {
+      "Mode": "+ 1 Oct",
+      "Pitch": 100
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "F",
+      "Mix": 100
+    }},
+    {"block": "Reverse Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 100
+    }}
+  ]
+}

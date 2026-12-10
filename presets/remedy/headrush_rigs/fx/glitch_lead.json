@@ -1,0 +1,73 @@
+{
+  "name": "FX - Glitch Lead",
+  "note": "Slots 9-14 are momentary effects for the MIDI Captain's HR MOMENT page: STUTTER, FREEZE, CHOP (square tremolo), OCTAVE, CRUSH, REVERSE, each on only while its switch is held. The stutter and chop follow the tempo, so tap it. On a JCM800 lead: freeze a note and solo over it, or hit octave for a whammy-style jump. NAM capture: tone 98643 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": true, "set": {
+      "Drive": 5,
+      "Tone": 60,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 98643, "model": "MRSH JC800 Hi Lead2 BAL2 CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    null,
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Concert Hall",
+      "Decay": 45,
+      "Mix": 18
+    }},
+    {"block": "Splicer", "on": false, "set": {
+      "Category": "Simple 2",
+      "Pattern": "4",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Hold", "on": false, "set": {
+      "Attack": "200 ms",
+      "Release": "1.0 s",
+      "Mix": 100,
+      "Level": 0
+    }},
+    {"block": "Tremolo", "on": false, "set": {
+      "Sync": true,
+      "Rate": "1/16",
+      "Depth": 100,
+      "Shape": 100
+    }},
+    {"block": "Wham", "on": false, "set": {
+      "Mode": "+ 1 Oct",
+      "Pitch": 100
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "F",
+      "Mix": 100
+    }},
+    {"block": "Reverse Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 100
+    }}
+  ]
+}

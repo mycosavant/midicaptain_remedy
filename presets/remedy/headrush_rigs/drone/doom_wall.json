@@ -1,0 +1,87 @@
+{
+  "name": "Drone - Doom Wall",
+  "note": "Build it: play a note or chord and switch slot 3 (DRONE A) on to hold it; play another and switch slot 4 (DRONE B) on to stack it. Switch either off to let it fade. Then turn the swell (slot 1) off and play over it; slot 2's drive sits before the holds, so it dirties your playing and not the drone. Heavy: a fuzz into a cranked Plexi, held into a wall, under a slow low-pass sweep and a church reverb. Hit the octave momentary (slot 12) for shrieks. NAM capture: tone 65578 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Auto Swell", "on": false, "set": {
+      "Mode": "Slow",
+      "Attack": 600,
+      "Threshold": 20
+    }},
+    {"block": "Round Fuzz", "on": true, "set": {
+      "Fuzz": 80,
+      "Volume": 50
+    }},
+    {"block": "Hold", "on": false, "set": {
+      "Attack": "800 ms",
+      "Release": "3.2 s",
+      "Mix": 100,
+      "Level": 0
+    }},
+    {"block": "Hold 2", "on": false, "set": {
+      "Attack": "800 ms",
+      "Release": "3.2 s",
+      "Mix": 100,
+      "Level": -3
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 65578, "model": "MRSH JM50LD I Crunch2 FAT CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "AIR Filter", "on": true, "set": {
+      "Mode": "24dB",
+      "Freq": 1200,
+      "Reso": 30,
+      "LFODepth": 50,
+      "LFOSync": false,
+      "LFORate": 0.2,
+      "Mix": 100
+    }},
+    {"block": "Tape Echo", "on": true, "set": {
+      "Sync": true,
+      "Delay": "1/2",
+      "Feedback": 45,
+      "Mix": 25,
+      "Wow": 30
+    }},
+    {"block": "AIR Reverb", "on": true, "set": {
+      "Mode": "Church",
+      "Time": 9,
+      "Size": 95,
+      "Mix": 40
+    }},
+    {"block": "Splicer", "on": false, "set": {
+      "Category": "Simple 2",
+      "Pattern": "4",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Feedback", "on": false, "set": {
+      "Mode": "Octave",
+      "Attack": 600,
+      "Release": 2000,
+      "Mix": 60,
+      "Volume": 70
+    }},
+    {"block": "Tremolo", "on": false, "set": {
+      "Sync": true,
+      "Rate": "1/16",
+      "Depth": 100,
+      "Shape": 100
+    }},
+    {"block": "Wham", "on": false, "set": {
+      "Mode": "+ 1 Oct",
+      "Pitch": 100
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "F",
+      "Mix": 100
+    }},
+    {"block": "Reverse Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 100
+    }}
+  ]
+}
