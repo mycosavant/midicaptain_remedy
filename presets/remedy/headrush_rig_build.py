@@ -3,6 +3,7 @@
     python presets/remedy/headrush_rig_build.py dump "My Rig" -o my_rig.json
     python presets/remedy/headrush_rig_build.py check my_rig.json
     python presets/remedy/headrush_rig_build.py build my_rig.json
+    python presets/remedy/headrush_rig_build.py footswitches my_rig.json
     python presets/remedy/headrush_rig_build.py blocks [Reverb]
 
 A rig file lists the signal chain in order, one entry per slot (up to 14);
@@ -28,6 +29,10 @@ A NAM block can name a Tone3000 model instead of a file:
 "tone3000": {"tone": 88775, "model": "<model name>"}. `build` has the Core
 download it (the Core must be signed in to Tone3000) if it isn't there yet.
 See headrush_rigs/README.md.
+
+"footswitches" assigns the Core's own switches (see check_footswitches).
+`footswitches` sets them on a rig that's already on the Core, from its file,
+and saves it; switches the file leaves out are left as they are.
 
 `build` creates a new rig and saves it under the file's name, then leaves it
 loaded. It won't overwrite an existing rig, and it refuses to start if the
@@ -102,7 +107,7 @@ def check(core, rig):
         return errs + ["\"blocks\" should be a list of slots."]
     if len(blocks) > hr.SLOTS:
         errs.append(f"{len(blocks)} slots listed; the Core has {hr.SLOTS}.")
-    unknown_keys = {k for k in rig if k not in ("name", "blocks", "note")}
+    unknown_keys = {k for k in rig if k not in ("name", "blocks", "note", "footswitches")}
     if unknown_keys:
         errs.append(f"Unknown keys: {', '.join(sorted(unknown_keys))}.")
 
@@ -154,7 +159,157 @@ def check(core, rig):
                 errs += check_file(core, block, param, value, hr.file_type(schema[param]))
         if "tone3000" in b:
             errs += check_tone3000(core, block, b["tone3000"], schema, params)
+    errs += check_footswitches(rig.get("footswitches", {}), seen)
     return errs
+
+
+# --- footswitches ------------------------------------------------------------
+#
+# What the Core's own ten footswitches do in Stomp and Hybrid mode (two banks
+# of five: 1-5, then 6-10), saved with the rig. In a rig file:
+#
+#     "footswitches": {
+#       "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+#       "8": {"block": "Splicer", "mode": "momentary", "label": "STUTTER"}
+#     }
+#
+# "param" defaults to "On"; "mode" is "latch" (the default) or "momentary".
+# Switches left out keep a new rig's default: unassigned, except 10, which is
+# Tap Tempo. A momentary switch gives up its hold function on the Core (hold
+# 1 = bank A/B, 2 = footswitch mode, 4 = looper, 5 = tuner).
+
+FS_SWITCHES = range(1, 11)
+FS_MODES = ("latch", "momentary")  # the Core's ModeNew 0 and 1; 2 is a scene
+FS_COLOURS = ["Off", "Green", "Dark Green", "Yellow", "Orange", "Red", "Pink", "Purple",
+              "Blue", "Light Blue", "White", "Grey", "Turquoise", "Black"]
+FS_FEATURES = {"Looper", "Practice Tool", "Drum Machine", "Tempo", "Metronome", "Signal Chain",
+               "Mic Dry Out", "Ext Amp", "Hold Functions", "MIDI Out"}
+FS_LABEL = 12  # characters; the Core takes more, but its switch display is narrow
+
+
+def check_footswitches(fs, blocks):
+    if not isinstance(fs, dict):
+        return ['"footswitches" should map a switch number ("1" to "10") to an assignment.']
+    errs = []
+    for key, a in fs.items():
+        where = f"Footswitch {key}"
+        if key not in {str(n) for n in FS_SWITCHES}:
+            errs.append(f"{where}: switches are numbered 1 to 10.")
+            continue
+        if not isinstance(a, dict) or not isinstance(a.get("block"), str):
+            errs.append(f'{where}: expected {{"block": ...}}.')
+            continue
+        extra = set(a) - {"block", "param", "mode", "label", "color"}
+        if extra:
+            errs.append(f"{where}: unknown keys {', '.join(sorted(extra))}.")
+        if a["block"] not in blocks | FS_FEATURES:
+            errs.append(f"{where}: {a['block']!r} isn't in the rig's chain.")
+        if a.get("mode", "latch") not in FS_MODES:
+            errs.append(f'{where}: mode is "latch" or "momentary", not {a["mode"]!r}.')
+        if "color" in a:
+            msg = one_of(f"{where} color", a["color"], FS_COLOURS)
+            if msg:
+                errs.append(msg)
+        label = a.get("label", "")
+        if not isinstance(label, str) or len(label) > FS_LABEL:
+            errs.append(f"{where}: label should be text of up to {FS_LABEL} characters.")
+    return errs
+
+
+def read_footswitch(values, n):
+    """Switch n's assignment, from the FootSwitch object's values."""
+    a = {"block": values[f"Module{n}"], "param": values[f"Operation{n}"],
+         "mode": {0: "latch", 1: "momentary"}.get(values[f"ModeNew{n}"], "scene"),
+         "label": values[f"FootSwitchText{n}"]}
+    if 0 <= values[f"FootSwitchColour{n}"] < len(FS_COLOURS):
+        a["color"] = FS_COLOURS[values[f"FootSwitchColour{n}"]]
+    return a
+
+
+def assign_footswitches(core, fs):
+    """Set the loaded rig's footswitches and read them back. Returns mismatches."""
+    problems = []
+    for key, a in sorted(fs.items(), key=lambda kv: int(kv[0])):
+        n, param, mode = int(key), a.get("param", "On"), a.get("mode", "latch")
+        ops = [str(o) for o in core.call(hr.FOOTSWITCH, "operationList", n - 1, a["block"])]
+        if param not in ops:
+            problems.append(one_of(f"Footswitch {n} param", param, ops))
+            continue
+        # Assigning a block resets the switch's operation and label, so it
+        # goes first, the same order the Core's web editor uses.
+        core.put(hr.FOOTSWITCH, {f"Module{n}": a["block"]})
+        hr.wait(lambda: core.get(hr.FOOTSWITCH)[f"Module{n}"] == a["block"], f"assign footswitch {n}")
+        props = {f"Operation{n}": param, f"ModeNew{n}": FS_MODES.index(mode)}
+        if "color" in a:
+            props[f"FootSwitchColour{n}"] = FS_COLOURS.index(a["color"])
+        core.put(hr.FOOTSWITCH, props)
+        want = {"block": a["block"], "param": param, "mode": mode}
+        if "color" in a:
+            want["color"] = a["color"]
+        if a.get("label"):
+            want["label"] = a["label"].upper()
+            core.put(hr.FOOTSWITCH, {f"UserFootSwitchText{n}": want["label"]})
+            # The shown label follows the user label about half a second later.
+            try:
+                hr.wait(lambda: core.get(hr.FOOTSWITCH)[f"FootSwitchText{n}"] == want["label"], "label")
+            except SystemExit:
+                pass  # reported below
+        got = read_footswitch(core.get(hr.FOOTSWITCH), n)
+        wrong = [f"{k} asked {v!r}, got {got.get(k)!r}" for k, v in want.items() if got.get(k) != v]
+        if wrong:
+            problems.append(f"Footswitch {n}: " + ", ".join(wrong))
+    return problems
+
+
+def dump_footswitches(core):
+    """The loaded rig's footswitches, leaving out a new rig's defaults."""
+    values = core.get(hr.FOOTSWITCH)
+    fs = {}
+    for n in FS_SWITCHES:
+        a = read_footswitch(values, n)
+        if a["block"] == "Unassigned" or (n == 10 and a["block"] == "Tempo"):
+            continue
+        if a["mode"] == "scene":
+            print(f"Note: footswitch {n} is a scene switch; scenes aren't in the file yet.", file=sys.stderr)
+            continue
+        if a["param"] == "On":
+            del a["param"]
+        if a["mode"] == "latch":
+            del a["mode"]
+        if values[f"UserFootSwitchText{n}"]:
+            a["label"] = values[f"UserFootSwitchText{n}"]
+        else:
+            del a["label"]  # the Core's own short name for the block
+        fs[str(n)] = a
+    return fs
+
+
+def update_footswitches(core, rig):
+    """Load an existing rig, set its footswitches from the file, and save it."""
+    name = rig["name"].strip()
+    state = core.get(hr.RIGS)
+    if name not in state["RigNames"]:
+        fail(f"No rig named {name!r} on the Core; build it first.")
+    if state["dirty"]:
+        fail(f"{state['loadedName']!r} has unsaved changes. Save or discard them on the Core first.")
+    hr.load(core, name)
+    want = {b["block"] for b in rig["blocks"] if b}
+    try:
+        # The chain fills in a moment after the rig reports loaded.
+        hr.wait(lambda: set(filter(None, hr.chain(core))) == want, "load the chain", tries=30)
+    except SystemExit:
+        fail(f"{name!r} on the Core has different blocks from the file; rebuild it instead.")
+    problems = assign_footswitches(core, rig.get("footswitches", {}))
+    if problems:
+        hr.load(core, name, discard=True)
+        fail(f"{name!r}: the Core didn't take every footswitch, so nothing was saved:\n  " + "\n  ".join(problems))
+    if not core.get(hr.RIGS)["dirty"]:
+        print(f"{name!r}: footswitches already match.")
+        return
+    if not core.call(hr.RIGS, "saveRig"):
+        fail(f"The Core didn't save {name!r}.")
+    hr.wait(lambda: not core.get(hr.RIGS)["dirty"], f"save {name!r}")
+    print(f"{name!r}: footswitches set and saved.")
 
 
 def check_file(core, block, param, path, ftype):
@@ -306,6 +461,7 @@ def build(core, rig):
                 core.put(hr.block_path(b["block"]), {"On": b["on"]})
                 if core.get(hr.block_path(b["block"]))["On"] != b["on"]:
                     problems.append(f"{b['block']}: couldn't switch it {'on' if b['on'] else 'off'}")
+        problems += assign_footswitches(core, rig.get("footswitches", {}))
         if problems:
             fail("The Core didn't take every setting, so nothing was saved:\n  " + "\n  ".join(problems))
 
@@ -374,10 +530,14 @@ def dump(core, name):
                 print(f"Note: {block} has Double Mode on; only its first side is in the file.", file=sys.stderr)
                 entry["set"]["DoubleMode"] = False
             blocks.append(entry)
+        footswitches = dump_footswitches(core)
     finally:
         if start != name and start:
             hr.load(core, start)
-    return {"name": name, "blocks": blocks}
+    rig = {"name": name, "blocks": blocks}
+    if footswitches:
+        rig["footswitches"] = footswitches
+    return rig
 
 
 def format_rig(rig):
@@ -400,8 +560,13 @@ def format_rig(rig):
         rows.append("    " + json.dumps(head, ensure_ascii=False)[:-1] + ', "set": {\n'
                     + ",\n".join(inner) + "\n    }}")
     lines.append(",\n".join(rows))
-    lines += ["  ]", "}"]
-    return "\n".join(lines) + "\n"
+    fs = rig.get("footswitches")
+    if not fs:
+        return "\n".join(lines + ["  ]", "}"]) + "\n"
+    lines += ["  ],", '  "footswitches": {']
+    lines.append(",\n".join(f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}"
+                            for k, v in sorted(fs.items(), key=lambda kv: int(kv[0]))))
+    return "\n".join(lines + ["  }", "}"]) + "\n"
 
 
 # --- listing blocks --------------------------------------------------------
@@ -431,6 +596,8 @@ def main():
     p.add_argument("files", nargs="+")
     p.add_argument("--skip-existing", action="store_true",
                    help="skip files whose rig is already on the Core instead of stopping")
+    p = sub.add_parser("footswitches", help="set the footswitches of rigs already on the Core from their files")
+    p.add_argument("files", nargs="+")
     p = sub.add_parser("blocks", help="list the blocks the Core has, by category")
     p.add_argument("category", nargs="?")
     args = ap.parse_args()
@@ -443,6 +610,19 @@ def main():
             print(f"Wrote {args.out}")
         else:
             sys.stdout.write(text)
+    elif args.cmd == "footswitches":
+        rigs = [read_rig(f) for f in args.files]
+        bad = [f"{f}:\n  " + "\n  ".join(errs) for f, rig in zip(args.files, rigs)
+               if (errs := check_footswitches(rig.get("footswitches", {}),
+                                              {b["block"] for b in rig.get("blocks", []) if b}))]
+        if bad:
+            fail("\n".join(bad))
+        start = core.get(hr.RIGS)["loadedName"]
+        for rig in rigs:
+            update_footswitches(core, rig)
+        if len(rigs) > 1 and start:
+            hr.load(core, start)
+            print(f"Back on {start!r}.")
     elif args.cmd in ("check", "build"):
         rigs = {f: read_rig(f) for f in args.files}
         bad = []

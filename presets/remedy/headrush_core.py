@@ -147,8 +147,8 @@ MOMENT = page(
 # them, so it colours your playing and not the drone.
 DRONE = page(
     "HR DRONE",
-    latch("SWELL", WHITE, 1), latch("DRIVE", AMBER, 2), latch("DRONE A", GREEN, 3), latch("DRONE B", GREEN, 4),
-    latch("FILTER", PURPLE, 6), latch("DELAY", BLUE, 7), latch("REVERB", CYAN, 8), momentary("BLOOM", PINK, 10),
+    latch("SWELL", WHITE, 1), latch("DRIVE", AMBER, 2), latch("DRONE A", YELLOW, 3), latch("DRONE B", YELLOW, 4),
+    latch("FILTER", PURPLE, 6), latch("DELAY", GREEN, 7), latch("REVERB", CYAN, 8), momentary("BLOOM", PINK, 10),
 )
 
 CONFIG = {

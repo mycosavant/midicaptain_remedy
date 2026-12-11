@@ -44,5 +44,13 @@
       "Size": 40,
       "Mix": 20
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "8-Bit Crush", "label": "CRUSH", "color": "Orange"},
+    "2": {"block": "AIR Filter", "label": "FILTER", "color": "Purple"},
+    "3": {"block": "Ring Mod", "label": "RING MOD", "color": "Green"},
+    "4": {"block": "AIR Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Oct Fuzz", "label": "OCT FUZZ", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

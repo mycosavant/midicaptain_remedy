@@ -47,5 +47,13 @@
       "Gain31": -8,
       "Gain125": 2
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "Tube Tremolo", "label": "TREMOLO", "color": "Purple"},
+    "3": {"block": "Tape Echo", "label": "TAPE ECHO", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"},
+    "7": {"block": "Ten Freq EQ", "label": "EQ", "color": "Pink"}
+  }
 }

@@ -10,5 +10,13 @@
     {"block": "Chorus", "on": false, "set": {"Mix": 40}},
     {"block": "Dyn Delay", "on": false, "set": {"Sync": true, "Delay": "3/8", "Feedback": 25, "Mix": 20}},
     {"block": "Spring Reverb", "on": true, "set": {"Mix": 25}}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Spring Reverb", "label": "SPRING", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

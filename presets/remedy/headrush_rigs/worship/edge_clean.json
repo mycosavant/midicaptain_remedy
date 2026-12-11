@@ -39,5 +39,13 @@
       "Decay": 55,
       "Mix": 30
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Glorious Drive", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Multi Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Auto Swell", "label": "SWELL", "color": "White"}
+  }
 }

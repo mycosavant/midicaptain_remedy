@@ -41,5 +41,13 @@
       "Decay": 30,
       "Mix": 12
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Oct Fuzz", "label": "OCT FUZZ", "color": "Orange"},
+    "2": {"block": "Env Filter", "label": "ENV FILTER", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Octaves", "label": "OCTAVES", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

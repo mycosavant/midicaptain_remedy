@@ -86,6 +86,12 @@ latches slot 10.
 DRONE B, FILTER, DELAY, REVERB = slots 1, 2, 3, 4, 6, 7, 8; BLOOM (momentary,
 slot 10).
 
+The pack rigs also assign the Core's own footswitches to the same blocks, in
+the same colours (see `headrush_rigs/README.md`). The MIDI Captain can't read
+the Core's latch or momentary setting: the Core sends nothing about its
+switches over MIDI, and its footswitch CCs (49-53) did nothing in testing on
+software 5.2.0. Each side sets its own switch behaviour; the layouts match.
+
 The block LEDs follow the MIDI Captain's own presses. If a block changes on the
 Core itself, or a rig loads with a block on that the LED shows off, the LED
 reads inverted until the next press.

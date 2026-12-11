@@ -10,6 +10,7 @@ python headrush_rig_build.py build headrush_rigs/blues/*.json --skip-existing
 python headrush_rig_build.py build headrush_rigs/clean.json
 python headrush_rig_build.py dump "My Rig" -o headrush_rigs/my_rig.json
 python headrush_rig_build.py check headrush_rigs/my_rig.json
+python headrush_rig_build.py footswitches headrush_rigs/*/*.json
 python headrush_rig_build.py blocks Reverb
 ```
 
@@ -68,6 +69,55 @@ The drone rigs change slots 1-8: 1 swell, 2 drive, 3 DRONE A (Hold), 4 DRONE B
 switch slot 3 on to hold it, stack a second with slot 4, then turn the swell off
 and play over it. The drive sits before the holds, so it dirties your playing
 and not the drone. The MIDI Captain's HR DRONE page has these switches.
+
+## The Core's footswitches
+
+Every rig assigns the Core's own footswitches (Stomp and Hybrid mode) the same
+way. Bank A is the same five stomps on every rig; bank B holds what's special
+about the rig. The colours match the MIDI Captain's HR pages, and each switch
+is labelled with the block it switches (SPRING, TAPE ECHO, UNI-VIBE), so a
+switch that's dark has nothing in its slot on that rig.
+
+| Switch | Genre and NAM rigs | FX rigs | Drone rigs | Colour |
+|---|---|---|---|---|
+| 1 | Drive (slot 3) | Drive | Drive (slot 2) | Orange |
+| 2 | Modulation (slot 6) | Chorus | Filter/mod (slot 6) | Purple |
+| 3 | Delay (slot 7) | Delay | Delay | Green |
+| 4 | Reverb (slot 8) | Reverb | Reverb | Light blue |
+| 5 | Comp (slot 2) | Comp | Swell (slot 1) | Blue (drone: white) |
+| 6 | Gate/swell/wah (slot 1) | Gate | DRONE A (slot 3) | White (drone: yellow) |
+| 7 | Extra (slot 9), if any | CHOP (slot 11) | DRONE B (slot 4) | Pink / orange / yellow |
+| 8 | | STUTTER, momentary | STUTTER, momentary | Pink |
+| 9 | | FREEZE, momentary | BLOOM, momentary | Light blue / pink |
+| 10 | Tap tempo | Tap tempo | Tap tempo | |
+
+All switches latch except 8 and 9 in the fx and drone rigs. A momentary switch
+loses its hold function on the Core, which is why they sit in bank B: in bank
+A, holding 1 still changes bank, 2 the footswitch mode, 4 the looper and 5 the
+tuner.
+
+In a rig file:
+
+```json
+"footswitches": {
+  "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+  "8": {"block": "Splicer", "mode": "momentary", "label": "STUTTER", "color": "Pink"}
+}
+```
+
+`"block"` is a block in the rig or a Core feature (`Looper`, `Tempo`, `Drum
+Machine`...); `"param"` defaults to `"On"`; `"mode"` is `"latch"` (default) or
+`"momentary"`. Switches left out keep a new rig's default: unassigned, and 10
+is tap tempo. `build` sets them and checks them before saving. `footswitches`
+sets them on rigs already on the Core and saves them, without touching the
+blocks or their settings; switches a file leaves out are left as they are.
+
+The MIDI Captain can't take its switch behaviour from the Core: the Core sends
+nothing over MIDI about its footswitches, and its footswitch CCs (49-53) did
+nothing in testing on software 5.2.0. So the two are matched by layout
+instead, and the MIDI Captain's momentary switches are set in its own preset.
+
+## Notes
 
 The genre packs mix the Core's own amps with NAM captures; the synth pack
 uses the Core's guitar-to-synth blocks (Hybrid, Electric, DB-33), which track
@@ -157,4 +207,5 @@ Known limits:
 - Files the rig points at (IRs, amp clones, NAM models) aren't copied, except
   Tone3000 models, which the Core downloads itself. A rig dumped from one Core
   builds on another only if it has the same files.
-- Scenes, Hardware Assign and footswitch assignments aren't in the file yet.
+- Scenes, scene footswitches and expression pedal assignments aren't in the
+  file yet.

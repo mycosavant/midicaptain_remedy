@@ -78,5 +78,16 @@
       "Feedback": 30,
       "Mix": 100
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Tube Tremolo", "label": "TREMOLO", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Party Verb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Auto Swell", "label": "SWELL", "color": "White"},
+    "6": {"block": "Hold", "label": "DRONE A", "color": "Yellow"},
+    "7": {"block": "Hold 2", "label": "DRONE B", "color": "Yellow"},
+    "8": {"block": "Splicer", "label": "STUTTER", "color": "Pink", "mode": "momentary"},
+    "9": {"block": "Feedback", "label": "BLOOM", "color": "Pink", "mode": "momentary"}
+  }
 }

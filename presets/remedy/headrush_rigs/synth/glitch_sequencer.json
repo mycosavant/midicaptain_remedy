@@ -44,5 +44,12 @@
       "Size": 40,
       "Mix": 18
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "Kill Seq", "label": "KILL SEQ", "color": "Purple"},
+    "3": {"block": "Grain Delay", "label": "GRAIN", "color": "Green"},
+    "4": {"block": "AIR Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "8-Bit Crush", "label": "CRUSH", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

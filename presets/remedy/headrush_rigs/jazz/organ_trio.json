@@ -32,5 +32,9 @@
       "Decay": 35,
       "Mix": 15
     }}
-  ]
+  ],
+  "footswitches": {
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

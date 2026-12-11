@@ -41,5 +41,12 @@
       "Size": 90,
       "Mix": 45
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "AIR Vibrato", "label": "VIBRATO", "color": "Purple"},
+    "3": {"block": "Grain Delay", "label": "GRAIN", "color": "Green"},
+    "4": {"block": "AIR Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Auto Swell", "label": "SWELL", "color": "White"}
+  }
 }
