@@ -757,6 +757,697 @@
           "bind": "none"
         }
       ]
+    },
+    {
+      "name": "HR STOMPS",
+      "buttons": [
+        {
+          "label": "GATE/SWELL",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 75,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "COMP",
+          "color": [
+            0,
+            0,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 76,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "DRIVE",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 77,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "AMP",
+          "color": [
+            48,
+            0,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 78,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "CAB/IR",
+          "color": [
+            48,
+            0,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 79,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "MOD",
+          "color": [
+            24,
+            0,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 80,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "DELAY",
+          "color": [
+            0,
+            48,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 81,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "REVERB",
+          "color": [
+            0,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 82,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "NEXT RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 17,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_next"
+          },
+          "group": 0
+        },
+        {
+          "label": "PREV RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 16,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_prev"
+          },
+          "group": 0
+        }
+      ],
+      "encoder": {
+        "bind": "cc",
+        "cc": 1
+      },
+      "expr": [
+        {
+          "bind": "cc",
+          "cc": 1
+        },
+        {
+          "bind": "none"
+        }
+      ]
+    },
+    {
+      "name": "HR MOMENT",
+      "buttons": [
+        {
+          "label": "STUTTER",
+          "color": [
+            48,
+            0,
+            24
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          }
+        },
+        {
+          "label": "BLOOM",
+          "color": [
+            48,
+            0,
+            24
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          }
+        },
+        {
+          "label": "CHOP",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          }
+        },
+        {
+          "label": "OCTAVE",
+          "color": [
+            24,
+            0,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 86,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 86,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 86,
+            "value": 127
+          }
+        },
+        {
+          "label": "CRUSH",
+          "color": [
+            48,
+            0,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 87,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 87,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 87,
+            "value": 127
+          }
+        },
+        {
+          "label": "REVERSE",
+          "color": [
+            0,
+            0,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 88,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 88,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 88,
+            "value": 127
+          }
+        },
+        {
+          "label": "TAP",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 64,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "CHOP LCH",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 85,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "NEXT RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 17,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_next"
+          },
+          "group": 0
+        },
+        {
+          "label": "PREV RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 16,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_prev"
+          },
+          "group": 0
+        }
+      ],
+      "encoder": {
+        "bind": "cc",
+        "cc": 1
+      },
+      "expr": [
+        {
+          "bind": "cc",
+          "cc": 1
+        },
+        {
+          "bind": "none"
+        }
+      ]
+    },
+    {
+      "name": "HR DRONE",
+      "buttons": [
+        {
+          "label": "DRIVE",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 75,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "MOD",
+          "color": [
+            24,
+            0,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 77,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "SWELL",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 78,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "DRONE FX",
+          "color": [
+            0,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 81,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "SOLO FX",
+          "color": [
+            0,
+            48,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 82,
+            "value": {
+              "trigger": 127
+            }
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0
+        },
+        {
+          "label": "STUTTER",
+          "color": [
+            48,
+            0,
+            24
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          }
+        },
+        {
+          "label": "BLOOM",
+          "color": [
+            48,
+            0,
+            24
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 84,
+            "value": 127
+          }
+        },
+        {
+          "label": "CHOP",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          }
+        },
+        {
+          "label": "NEXT RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 17,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_next"
+          },
+          "group": 0
+        },
+        {
+          "label": "PREV RIG",
+          "color": [
+            48,
+            48,
+            48
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 16,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "page_prev"
+          },
+          "group": 0
+        }
+      ],
+      "encoder": {
+        "bind": "cc",
+        "cc": 1
+      },
+      "expr": [
+        {
+          "bind": "cc",
+          "cc": 1
+        },
+        {
+          "bind": "none"
+        }
+      ]
     }
   ],
   "midi_thru": {

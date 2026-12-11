@@ -45,5 +45,12 @@
       "Time": 75,
       "Mix": 45
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "AIR Filter", "label": "FILTER", "color": "Purple"},
+    "3": {"block": "Pitch Delay", "label": "PITCH DELAY", "color": "Green"},
+    "4": {"block": "Party Verb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Auto Swell", "label": "SWELL", "color": "White"}
+  }
 }

@@ -36,5 +36,12 @@
       "Mix": 50,
       "Tone": 50
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "Multi Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Shimmer", "label": "SHIMMER", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Auto Swell", "label": "SWELL", "color": "White"}
+  }
 }

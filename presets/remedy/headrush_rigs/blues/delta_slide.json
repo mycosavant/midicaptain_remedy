@@ -40,5 +40,13 @@
       "Decay": 2.8,
       "Mix": 26
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Tube Tremolo", "label": "TREMOLO", "color": "Purple"},
+    "3": {"block": "Tape Echo", "label": "TAPE ECHO", "color": "Green"},
+    "4": {"block": "Spring Reverb", "label": "SPRING", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

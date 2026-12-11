@@ -20,9 +20,11 @@ BLOCKS = "/Evil/API/Blocks"
 CHAIN = "/Evil/Engine/Patch/Chain"
 RIG = "/Evil/Engine/Patch/Rig"
 PATCH = "/Evil/Engine/Patch"
+FOOTSWITCH = "/Evil/Engine/FootSwitch"
 FILES = "/Evil/API/FileAccess"
 TONE3000 = "/Evil/API/Tone3000"
 SLOTS = 14
+LOAD_SETTLE = 1.0  # seconds to wait after a rig load (see load)
 NAM_FILE_TYPE = 9  # the Core's file type number for .nam models
 TONE3000_FOLDER = "Neural Amp Modeler/Tone 3000"  # where the Core saves downloads
 
@@ -89,6 +91,9 @@ def load(core, name, discard=False):
     # (MIDI Out among them); Rig.PresetName switches with those.
     wait(lambda: core.get(RIGS)["loadedName"] == name and core.get(RIG)["PresetName"] == name,
          f"load {name!r}")
+    # The footswitch assignments trail PresetName: for up to about 0.25 s they
+    # still show the previous rig's. Nothing marks when they've caught up.
+    time.sleep(LOAD_SETTLE)
 
 
 def block_path(name):

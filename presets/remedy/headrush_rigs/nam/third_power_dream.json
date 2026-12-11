@@ -1,0 +1,50 @@
+{
+  "name": "NAM - 3rd Power American Dream",
+  "note": "3rd Power American Dream MK II, brownface channel (tube rectifier), medium gain: a boutique Fender-style amp that pushes into a smooth drive. Amp only; slot 5 is a V30 2x12 IR, since 3rd Power's own cabs have no published IRs. NAM capture: tone 6129 by slamminmofo on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": false, "set": {
+      "Threshold": -60
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 25,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 6129, "model": "SLAMMIN_USDREAM_BRWN_M_BALANCED"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "IR", "set": {
+      "IR": "Impulse Responses/HeadRush/Tread212/Tread212_121_Balanced.wav"
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }}
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Multi Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
+}

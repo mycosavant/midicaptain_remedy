@@ -33,5 +33,13 @@
       "Decay": 35,
       "Mix": 14
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Treble Booster", "label": "BOOST", "color": "Orange"},
+    "2": {"block": "Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Tape Echo", "label": "TAPE ECHO", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

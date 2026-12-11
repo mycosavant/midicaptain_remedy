@@ -47,5 +47,13 @@
       "Mix": 22,
       "Wow": 25
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "AIR Vibrato", "label": "VIBRATO", "color": "Purple"},
+    "3": {"block": "Reverse Delay", "label": "REVERSE", "color": "Green"},
+    "4": {"block": "AIR Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Auto Swell", "label": "SWELL", "color": "White"},
+    "7": {"block": "Tape Echo", "label": "TAPE ECHO", "color": "Pink"}
+  }
 }

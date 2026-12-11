@@ -41,5 +41,12 @@
       "Decay": 2.0,
       "Mix": 14
     }}
-  ]
+  ],
+  "footswitches": {
+    "2": {"block": "Multi Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Spring Reverb", "label": "SPRING", "color": "Light Blue"},
+    "5": {"block": "DynIII Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

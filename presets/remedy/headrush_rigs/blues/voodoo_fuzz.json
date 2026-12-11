@@ -40,5 +40,13 @@
       "Decay": 40,
       "Mix": 16
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Round Fuzz", "label": "FUZZ", "color": "Orange"},
+    "2": {"block": "Vibe Phaser", "label": "UNI-VIBE", "color": "Purple"},
+    "3": {"block": "Tape Echo", "label": "TAPE ECHO", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Black Wah", "label": "WAH", "color": "White"}
+  }
 }

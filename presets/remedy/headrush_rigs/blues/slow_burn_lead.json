@@ -44,5 +44,13 @@
       "Decay": 45,
       "Mix": 20
     }}
-  ]
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"}
+  }
 }

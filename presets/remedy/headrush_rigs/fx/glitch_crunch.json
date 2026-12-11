@@ -1,0 +1,90 @@
+{
+  "name": "FX - Glitch Crunch",
+  "note": "Slots 9-14 are momentary effects for the MIDI Captain's HR MOMENT page: STUTTER, BLOOM, CHOP (square tremolo), OCTAVE, CRUSH, REVERSE, each on only while its switch is held. FREEZE (the Hold in slot 5) is Core switch 9: it holds while you stand on it. The stutter and chop follow the tempo, so tap it. On a crunchy Plexi. NAM capture: tone 65578 by AmalgamAudio on Tone3000.",
+  "blocks": [
+    {"block": "Gate", "on": true, "set": {
+      "Threshold": -62
+    }},
+    {"block": "Gray Comp", "on": false, "set": {
+      "Sustain": 30,
+      "Level": 55
+    }},
+    {"block": "Greener", "on": false, "set": {
+      "Drive": 10,
+      "Tone": 55,
+      "Level": 80
+    }},
+    {"block": "Neural Amp Modeler", "tone3000": {"tone": 65578, "model": "MRSH JM50LD I Crunch2 FAT CAB"}, "set": {
+      "OutputMode": "Normalize",
+      "Gate": false
+    }},
+    {"block": "Hold", "on": true, "set": {
+      "Attack": "200 ms",
+      "Release": "1.0 s",
+      "Mix": 50,
+      "Level": 0
+    }},
+    {"block": "Multi Chorus", "on": false, "set": {
+      "Rate": 0.6,
+      "Depth": 25,
+      "Mix": 20
+    }},
+    {"block": "Dyn Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 25,
+      "Mix": 18,
+      "Stereo": true
+    }},
+    {"block": "Eleven Reverb", "on": true, "set": {
+      "Mode": "Medium Room",
+      "Decay": 35,
+      "Mix": 14
+    }},
+    {"block": "Splicer", "on": false, "set": {
+      "Category": "Simple 2",
+      "Pattern": "4",
+      "Speed": "x 1",
+      "Sync": "BPM",
+      "Mix": 100
+    }},
+    {"block": "Feedback", "on": false, "set": {
+      "Mode": "Octave",
+      "Attack": 600,
+      "Release": 2000,
+      "Mix": 60,
+      "Volume": 70
+    }},
+    {"block": "Tremolo", "on": false, "set": {
+      "Sync": true,
+      "Rate": "1/16",
+      "Depth": 100,
+      "Shape": 100
+    }},
+    {"block": "Wham", "on": false, "set": {
+      "Mode": "+ 1 Oct",
+      "Pitch": 100
+    }},
+    {"block": "8-Bit Crush", "on": false, "set": {
+      "Mode": "F",
+      "Mix": 100
+    }},
+    {"block": "Reverse Delay", "on": false, "set": {
+      "Sync": true,
+      "Delay": "1/4",
+      "Feedback": 30,
+      "Mix": 100
+    }}
+  ],
+  "footswitches": {
+    "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+    "2": {"block": "Multi Chorus", "label": "CHORUS", "color": "Purple"},
+    "3": {"block": "Dyn Delay", "label": "DELAY", "color": "Green"},
+    "4": {"block": "Eleven Reverb", "label": "REVERB", "color": "Light Blue"},
+    "5": {"block": "Gray Comp", "label": "COMP", "color": "Blue"},
+    "6": {"block": "Gate", "label": "GATE", "color": "White"},
+    "7": {"block": "Tremolo", "label": "CHOP", "color": "Orange"},
+    "8": {"block": "Splicer", "label": "STUTTER", "color": "Pink", "mode": "momentary"},
+    "9": {"block": "Hold", "label": "FREEZE", "color": "Light Blue", "mode": "momentary", "param": "Switch"}
+  }
+}
