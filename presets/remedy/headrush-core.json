@@ -994,11 +994,11 @@
           }
         },
         {
-          "label": "FREEZE",
+          "label": "BLOOM",
           "color": [
-            0,
             48,
-            48
+            0,
+            24
           ],
           "on_press": {
             "type": "cc",
@@ -1151,15 +1151,15 @@
           "group": 0
         },
         {
-          "label": "FREEZE LCH",
+          "label": "CHOP LCH",
           "color": [
-            0,
             48,
-            48
+            24,
+            0
           ],
           "on_press": {
             "type": "cc",
-            "cc": 84,
+            "cc": 85,
             "value": {
               "trigger": 127
             }
@@ -1222,11 +1222,11 @@
       "name": "HR DRONE",
       "buttons": [
         {
-          "label": "SWELL",
+          "label": "DRIVE",
           "color": [
             48,
-            48,
-            48
+            24,
+            0
           ],
           "on_press": {
             "type": "cc",
@@ -1241,30 +1241,11 @@
           "group": 0
         },
         {
-          "label": "DRIVE",
+          "label": "MOD",
           "color": [
-            48,
             24,
-            0
-          ],
-          "on_press": {
-            "type": "cc",
-            "cc": 76,
-            "value": {
-              "trigger": 127
-            }
-          },
-          "on_long_press": {
-            "type": "none"
-          },
-          "group": 0
-        },
-        {
-          "label": "DRONE A",
-          "color": [
-            48,
-            48,
-            0
+            0,
+            48
           ],
           "on_press": {
             "type": "cc",
@@ -1279,11 +1260,11 @@
           "group": 0
         },
         {
-          "label": "DRONE B",
+          "label": "SWELL",
           "color": [
             48,
             48,
-            0
+            48
           ],
           "on_press": {
             "type": "cc",
@@ -1298,30 +1279,11 @@
           "group": 0
         },
         {
-          "label": "FILTER",
-          "color": [
-            24,
-            0,
-            48
-          ],
-          "on_press": {
-            "type": "cc",
-            "cc": 80,
-            "value": {
-              "trigger": 127
-            }
-          },
-          "on_long_press": {
-            "type": "none"
-          },
-          "group": 0
-        },
-        {
-          "label": "DELAY",
+          "label": "DRONE FX",
           "color": [
             0,
             48,
-            0
+            48
           ],
           "on_press": {
             "type": "cc",
@@ -1336,11 +1298,11 @@
           "group": 0
         },
         {
-          "label": "REVERB",
+          "label": "SOLO FX",
           "color": [
             0,
             48,
-            48
+            0
           ],
           "on_press": {
             "type": "cc",
@@ -1353,6 +1315,34 @@
             "type": "none"
           },
           "group": 0
+        },
+        {
+          "label": "STUTTER",
+          "color": [
+            48,
+            0,
+            24
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 83,
+            "value": 127
+          }
         },
         {
           "label": "BLOOM",
@@ -1379,6 +1369,34 @@
           "on_long_release": {
             "type": "cc",
             "cc": 84,
+            "value": 127
+          }
+        },
+        {
+          "label": "CHOP",
+          "color": [
+            48,
+            24,
+            0
+          ],
+          "on_press": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_press": {
+            "type": "none"
+          },
+          "group": 0,
+          "press_edge": "down",
+          "on_release": {
+            "type": "cc",
+            "cc": 85,
+            "value": 127
+          },
+          "on_long_release": {
+            "type": "cc",
+            "cc": 85,
             "value": 127
           }
         },

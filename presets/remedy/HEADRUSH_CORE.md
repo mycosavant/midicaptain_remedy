@@ -78,13 +78,20 @@ momentary switch sends it on the press and again on the release.
 **Page 5, HR STOMPS** (latching): GATE/SWELL, COMP, DRIVE, AMP, CAB/IR, MOD,
 DELAY, REVERB = slots 1-8.
 
-**Page 6, HR MOMENT** (on only while held): STUTTER, FREEZE, CHOP, OCTAVE,
-CRUSH, REVERSE = slots 9-14 of the drone and fx rigs; TAP (CC64); FREEZE LCH
-latches slot 10.
+**Page 6, HR MOMENT** (on only while held): STUTTER, BLOOM, CHOP, OCTAVE,
+CRUSH, REVERSE = slots 9-14 of the drone and fx rigs; TAP (CC64); CHOP LCH
+latches slot 11.
 
-**Page 7, HR DRONE** (for the drone rigs, latching): SWELL, DRIVE, DRONE A,
-DRONE B, FILTER, DELAY, REVERB = slots 1, 2, 3, 4, 6, 7, 8; BLOOM (momentary,
-slot 10).
+**Page 7, HR DRONE** (for the drone rigs): DRIVE, MOD, SWELL, DRONE FX,
+SOLO FX = slots 1, 3, 4, 7, 8 (latching); STUTTER, BLOOM, CHOP = slots 9-11
+(momentary). The drone rigs run a split path: DRONE FX is the reverb (or
+delay) on the drone's path, SOLO FX the delay (or reverb) on your playing's.
+
+The drones themselves, and the fx rigs' FREEZE, are captured on the Core's
+own switches (6 and 7, and 9 on the fx rigs). A Hold block captures on its
+footswitch "Switch" action, and the MIDI Captain has no way to reach that: a
+block on/off CC only bypasses the Hold. The encoder and expression pedal fade
+the drone path out on the drone rigs (see below).
 
 The pack rigs also assign the Core's own footswitches to the same blocks, in
 the same colours (see `headrush_rigs/README.md`). The MIDI Captain can't read
@@ -97,7 +104,8 @@ Core itself, or a rig loads with a block on that the LED shows off, the LED
 reads inverted until the next press.
 
 On every page the encoder and expression pedal 1 send CC1 (the Core's external
-expression pedal).
+expression pedal). What that does depends on the rig: on the drone rigs it
+fades the drone path out toward the bottom of its travel.
 
 ## Known limits
 

@@ -135,20 +135,24 @@ STOMPS = page(
     latch("CAB/IR", RED, 5), latch("MOD", PURPLE, 6), latch("DELAY", GREEN, 7), latch("REVERB", CYAN, 8),
 )
 
-# Hold-to-play effects in slots 9-14 of the drone and fx rigs.
+# Hold-to-play effects in slots 9-14 of the drone and fx rigs. The fx rigs'
+# FREEZE (a Hold block) is on the Core's switch 9 only: the Hold captures on
+# its "Switch" action, which nothing over MIDI reaches.
 MOMENT = page(
     "HR MOMENT",
-    momentary("STUTTER", PINK, 9), momentary("FREEZE", CYAN, 10), momentary("CHOP", AMBER, 11),
+    momentary("STUTTER", PINK, 9), momentary("BLOOM", PINK, 10), momentary("CHOP", AMBER, 11),
     momentary("OCTAVE", PURPLE, 12), momentary("CRUSH", RED, 13), momentary("REVERSE", BLUE, 14),
-    btn("TAP", WHITE, cc(CC["tap"])), latch("FREEZE LCH", CYAN, 10),
+    btn("TAP", WHITE, cc(CC["tap"])), latch("CHOP LCH", AMBER, 11),
 )
 
-# The drone rigs: slot 3 and 4 hold what you play; slot 2's drive comes before
-# them, so it colours your playing and not the drone.
+# The drone rigs, split in two: slots 1-3 feed both paths, path A (4-7) is the
+# drone (swell, two Holds, its reverb or delay), path B (8-11) is your playing.
+# The Holds capture on the Core's switches 6 and 7 only (see MOMENT).
 DRONE = page(
     "HR DRONE",
-    latch("SWELL", WHITE, 1), latch("DRIVE", AMBER, 2), latch("DRONE A", YELLOW, 3), latch("DRONE B", YELLOW, 4),
-    latch("FILTER", PURPLE, 6), latch("DELAY", GREEN, 7), latch("REVERB", CYAN, 8), momentary("BLOOM", PINK, 10),
+    latch("DRIVE", AMBER, 1), latch("MOD", PURPLE, 3), latch("SWELL", WHITE, 4), latch("DRONE FX", CYAN, 7),
+    latch("SOLO FX", GREEN, 8), momentary("STUTTER", PINK, 9), momentary("BLOOM", PINK, 10),
+    momentary("CHOP", AMBER, 11),
 )
 
 CONFIG = {

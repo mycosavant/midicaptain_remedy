@@ -58,17 +58,44 @@ held):
 | Slot | Effect | Block | CC |
 |---|---|---|---|
 | 9 | STUTTER | Splicer, tempo-synced | 83 |
-| 10 | FREEZE (fx) / BLOOM (drone) | Hold / Feedback | 84 |
+| 10 | BLOOM | Feedback, octave | 84 |
 | 11 | CHOP | Tremolo, square, 1/16 | 85 |
 | 12 | OCTAVE | Wham, +1 octave | 86 |
 | 13 | CRUSH | 8-Bit Crush | 87 |
 | 14 | REVERSE | Reverse Delay, 100% wet | 88 |
 
-The drone rigs change slots 1-8: 1 swell, 2 drive, 3 DRONE A (Hold), 4 DRONE B
-(Hold 2), 5 amp, 6 filter or modulation, 7 delay, 8 reverb. Play a note and
-switch slot 3 on to hold it, stack a second with slot 4, then turn the swell off
-and play over it. The drive sits before the holds, so it dirties your playing
-and not the drone. The MIDI Captain's HR DRONE page has these switches.
+The fx rigs also have FREEZE, a Hold block in slot 5, on the Core's switch 9.
+
+The drone rigs use a split signal path (the Core's Middle Split 3-4-3), so the
+drone and your playing get different effects:
+
+| Slots | Path | Blocks |
+|---|---|---|
+| 1-3 | both | drive, amp, filter or modulation |
+| 4-7 | A, the drone | swell, DRONE A (Hold), DRONE B (Hold 2), the rig's reverb |
+| 8-11 | B, your playing | delay, STUTTER, BLOOM, CHOP |
+| 12-14 | both, after the paths rejoin | OCTAVE, CRUSH, REVERSE |
+
+Grain Field swaps 7 and 8: its granular delay is on the drone and its reverb on
+your playing. Path A plays at -6 dB and path B at -3 dB, so your playing sits
+on top. Slots 9-14 line up with the HR MOMENT page, and the MIDI Captain's HR
+DRONE page has the drone rigs' other switches.
+
+To build a drone, play a note or chord and press the Core's switch 6 (DRONE A)
+to hold it, and 7 (DRONE B) to stack another; press again to let one fade.
+The drive is before the holds: what you capture keeps the drive it had, and
+switching the drive later changes only your playing. The expression pedal
+(MIDI CC1, so the MIDI Captain's encoder and pedal too) fades the drone path
+out toward the heel; at the toe you hear both.
+
+Two things the Hold block needs, both set by the files: the block stays on and
+the footswitch uses its **Switch** action, which captures and releases (its
+**On** action only bypasses the block); and its Mix stays under 100%. At 100%
+the Hold passes nothing but what it has captured, so it's silent until you
+capture something, and a second Hold after it has nothing to capture. The
+drone rigs use 50%. Nothing over MIDI reaches the Switch action (the Core's
+CC49-53 footswitch messages did nothing in testing), so captures happen on the
+Core's own switches.
 
 ## The Core's footswitches
 
@@ -80,15 +107,15 @@ switch that's dark has nothing in its slot on that rig.
 
 | Switch | Genre and NAM rigs | FX rigs | Drone rigs | Colour |
 |---|---|---|---|---|
-| 1 | Drive (slot 3) | Drive | Drive (slot 2) | Orange |
-| 2 | Modulation (slot 6) | Chorus | Filter/mod (slot 6) | Purple |
+| 1 | Drive (slot 3) | Drive | Drive | Orange |
+| 2 | Modulation (slot 6) | Chorus | Filter/mod | Purple |
 | 3 | Delay (slot 7) | Delay | Delay | Green |
 | 4 | Reverb (slot 8) | Reverb | Reverb | Light blue |
-| 5 | Comp (slot 2) | Comp | Swell (slot 1) | Blue (drone: white) |
-| 6 | Gate/swell/wah (slot 1) | Gate | DRONE A (slot 3) | White (drone: yellow) |
-| 7 | Extra (slot 9), if any | CHOP (slot 11) | DRONE B (slot 4) | Pink / orange / yellow |
+| 5 | Comp (slot 2) | Comp | Swell | Blue (drone: white) |
+| 6 | Gate/swell/wah (slot 1) | Gate | DRONE A, Switch | White (drone: yellow) |
+| 7 | Extra (slot 9), if any | CHOP (slot 11) | DRONE B, Switch | Pink / orange / yellow |
 | 8 | | STUTTER, momentary | STUTTER, momentary | Pink |
-| 9 | | FREEZE, momentary | BLOOM, momentary | Light blue / pink |
+| 9 | | FREEZE, momentary Switch | BLOOM, momentary | Light blue / pink |
 | 10 | Tap tempo | Tap tempo | Tap tempo | |
 
 All switches latch except 8 and 9 in the fx and drone rigs. A momentary switch
@@ -101,12 +128,14 @@ In a rig file:
 ```json
 "footswitches": {
   "1": {"block": "Greener", "label": "DRIVE", "color": "Orange"},
+  "6": {"block": "Hold", "param": "Switch", "label": "DRONE A", "color": "Yellow"},
   "8": {"block": "Splicer", "mode": "momentary", "label": "STUTTER", "color": "Pink"}
 }
 ```
 
 `"block"` is a block in the rig or a Core feature (`Looper`, `Tempo`, `Drum
-Machine`...); `"param"` defaults to `"On"`; `"mode"` is `"latch"` (default) or
+Machine`, `Signal Chain` for the split's A/B switch...); `"param"` defaults to
+`"On"`; `"mode"` is `"latch"` (default) or
 `"momentary"`. Switches left out keep a new rig's default: unassigned, and 10
 is tap tempo. `build` sets them and checks them before saving. `footswitches`
 sets them on rigs already on the Core and saves them, without touching the
@@ -114,8 +143,9 @@ blocks or their settings; switches a file leaves out are left as they are.
 
 The MIDI Captain can't take its switch behaviour from the Core: the Core sends
 nothing over MIDI about its footswitches, and its footswitch CCs (49-53) did
-nothing in testing on software 5.2.0. So the two are matched by layout
-instead, and the MIDI Captain's momentary switches are set in its own preset.
+nothing in testing on software 5.2.0, with a press (127) and a release (0)
+each. So the two are matched by layout instead, and the MIDI Captain's
+momentary switches are set in its own preset.
 
 ## Notes
 
@@ -186,7 +216,35 @@ reports any IR your Core doesn't have.
 
 ## Rig files
 
-Slots are listed in chain order, up to 14; `null` leaves a slot empty. Each
+Slots are listed in chain order, up to 14; `null` leaves a slot empty. A rig
+can also name a split signal path, its Mix settings, and the expression
+pedal's assignments:
+
+```json
+"routing": "Middle Split 3-4-3",
+"mix": {"A Level": -6, "B Level": -3, "Crossfade": 0},
+"pedal": {"A": [{"block": "Mix", "param": "A <Crossfade> B", "min": 100, "max": 50}]},
+```
+
+Changing the routing doesn't move blocks; it changes which slots are on which
+path:
+
+| Routing | Before the split | Path A | Path B | After |
+|---|---|---|---|---|
+| Straight | 1-14 | | | |
+| Middle Split 3-4-3 | 1-3 | 4-7 | 8-11 | 12-14 |
+| Middle Split 5-3-3 | 1-5 | 6-8 | 9-11 | 12-14 |
+| Middle Split 7-2-3 | 1-7 | 8-9 | 10-11 | 12-14 |
+| Immediate Split | | 1-5 | 6-10 | 11-14 |
+
+`"mix"` takes the names the Core's Mix block shows: A Level, B Level (dB),
+A Pan, B Pan, Delay, Crossfade (-100 is path A only, 100 path B only).
+`"pedal"` has `"A"` and `"B"`, the pedal's two sides (its toe switch, or CC14,
+picks one); `"min"` and `"max"` are the value at heel and toe, as a percentage
+of the parameter's range, and min above max runs it backwards. `"mode"` is
+Classic (one parameter per side, the default), Advanced (four) or Auto-Engage
+(two). The Core sets an assigned parameter to the pedal's position, which
+with no pedal yet is the toe, so `build` sets `"mix"` after the pedal. Each
 block takes `"on"` (true or false) and `"set"`, the parameters to change.
 Anything left out keeps the Core's default for a new block. Names and values are
 what `dump` writes and the Core's screen shows: `"Type": "65 Black SR"`,
@@ -207,5 +265,5 @@ Known limits:
 - Files the rig points at (IRs, amp clones, NAM models) aren't copied, except
   Tone3000 models, which the Core downloads itself. A rig dumped from one Core
   builds on another only if it has the same files.
-- Scenes, scene footswitches and expression pedal assignments aren't in the
-  file yet.
+- Scenes and scene footswitches aren't in the file yet, and neither are the
+  vocal and dual-input signal paths.

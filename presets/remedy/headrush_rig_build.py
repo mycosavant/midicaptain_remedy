@@ -30,6 +30,9 @@ A NAM block can name a Tone3000 model instead of a file:
 download it (the Core must be signed in to Tone3000) if it isn't there yet.
 See headrush_rigs/README.md.
 
+"routing" picks a split signal path, "mix" sets its Mix block, and "pedal"
+assigns the expression pedal (see check_routing).
+
 "footswitches" assigns the Core's own switches (see check_footswitches).
 `footswitches` sets them on a rig that's already on the Core, from its file,
 and saves it; switches the file leaves out are left as they are.
@@ -107,7 +110,8 @@ def check(core, rig):
         return errs + ["\"blocks\" should be a list of slots."]
     if len(blocks) > hr.SLOTS:
         errs.append(f"{len(blocks)} slots listed; the Core has {hr.SLOTS}.")
-    unknown_keys = {k for k in rig if k not in ("name", "blocks", "note", "footswitches")}
+    unknown_keys = {k for k in rig if k not in ("name", "blocks", "note", "routing", "mix", "pedal",
+                                                "footswitches")}
     if unknown_keys:
         errs.append(f"Unknown keys: {', '.join(sorted(unknown_keys))}.")
 
@@ -159,6 +163,7 @@ def check(core, rig):
                 errs += check_file(core, block, param, value, hr.file_type(schema[param]))
         if "tone3000" in b:
             errs += check_tone3000(core, block, b["tone3000"], schema, params)
+    errs += check_routing(core, rig, seen)
     errs += check_footswitches(rig.get("footswitches", {}), seen)
     return errs
 
@@ -312,6 +317,138 @@ def update_footswitches(core, rig):
     print(f"{name!r}: footswitches set and saved.")
 
 
+# --- signal path, split mix and expression pedal ----------------------------
+#
+#     "routing": "Middle Split 3-4-3",
+#     "mix": {"A Level": -3, "B Level": 0},
+#     "pedal": {"A": [{"block": "Mix", "param": "A <Crossfade> B", "min": 100, "max": 50}]}
+#
+# Changing the routing doesn't move blocks; it changes which slots sit on which
+# path. From the Core's web editor (slots 1-14; A is the upper path, B the lower):
+#
+#     Straight            1-14 in series
+#     Middle Split 3-4-3  1-3, then A 4-7 / B 8-11, then 12-14
+#     Middle Split 5-3-3  1-5, then A 6-8 / B 9-11, then 12-14
+#     Middle Split 7-2-3  1-7, then A 8-9 / B 10-11, then 12-14
+#     Immediate Split     A 1-5 / B 6-10, then 11-14
+#
+# "mix" sets the split's Mix block, by the names the Core shows (A Level,
+# B Level, A Pan, B Pan, Delay, Crossfade). "pedal" assigns the expression
+# pedal (MIDI CC1, or one plugged into the Core): "A" and "B" are its two
+# assignments, switched by its toe switch or CC14. Each entry's "min" and
+# "max" are the parameter's value at heel and toe, as a percentage of its
+# range; min above max runs it backwards. "mode" is Classic (the default, one
+# parameter per side), Advanced (up to four) or Auto-Engage (up to two).
+
+ROUTINGS = ["Straight", "Middle Split 3-4-3", "Middle Split 5-3-3", "Middle Split 7-2-3",
+            "Immediate Split"]  # the Core's Routing 0-4; 5-9 are vocal and dual-input paths
+MIX = f"{hr.PATCH}/Mix"
+PEDALS = {"A": "/Evil/Engine/Pedal1", "B": "/Evil/Engine/Pedal2"}
+PEDAL_MODES = {"Classic": 1, "Advanced": 4, "Auto-Engage": 2}  # mode: entries per side
+PEDAL_FEATURES = {"Input", "Mix", "Output", "Looper", "Drum Machine"}
+
+
+def mix_params(core):
+    """The Mix block's parameters by the names the Core shows: {"A Level": "Para1Level", ...}."""
+    v = core.get(MIX)
+    return {label: p for label, p in zip(v["labels"], v["order"]) if label}
+
+
+def check_routing(core, rig, blocks):
+    errs = []
+    routing = rig.get("routing", "Straight")
+    msg = one_of('"routing"', routing, ROUTINGS)
+    if msg:
+        errs.append(msg)
+    mix = rig.get("mix", {})
+    if not isinstance(mix, dict):
+        errs.append('"mix" should be an object of setting: value.')
+    elif mix:
+        if routing == "Straight":
+            errs.append('"mix" only applies to a split "routing".')
+        names, schema = mix_params(core), core.meta(MIX)
+        for label, value in mix.items():
+            if label not in names:
+                errs.append(one_of("Mix", label, list(names)))
+            else:
+                errs += filter(None, [check_value("Mix", label, {label: schema[names[label]]}, value)])
+    pedal = rig.get("pedal", {})
+    if not isinstance(pedal, dict):
+        return errs + ['"pedal" should be {"A": [...], "B": [...]}.']
+    extra = set(pedal) - {"mode", *PEDALS}
+    if extra:
+        errs.append(f"pedal: unknown keys {', '.join(sorted(extra))}.")
+    mode = pedal.get("mode", "Classic")
+    msg = one_of("pedal mode", mode, list(PEDAL_MODES))
+    if msg:
+        return errs + [msg]
+    for side in PEDALS:
+        entries = pedal.get(side, [])
+        if not isinstance(entries, list) or len(entries) > PEDAL_MODES[mode]:
+            errs.append(f"pedal {side}: a list of up to {PEDAL_MODES[mode]} in {mode} mode.")
+            continue
+        for e in entries:
+            if not isinstance(e, dict) or not isinstance(e.get("block"), str) or not isinstance(e.get("param"), str):
+                errs.append(f'pedal {side}: each entry needs "block" and "param".')
+                continue
+            if set(e) - {"block", "param", "min", "max"}:
+                errs.append(f"pedal {side}: unknown keys {', '.join(sorted(set(e) - {'block', 'param', 'min', 'max'}))}.")
+            if e["block"] not in blocks | PEDAL_FEATURES:
+                errs.append(f"pedal {side}: {e['block']!r} isn't in the rig's chain.")
+            if e["block"] == "Mix" and routing == "Straight":
+                errs.append(f"pedal {side}: the Mix block only exists in a split \"routing\".")
+            for end in ("min", "max"):
+                v = e.get(end, 0 if end == "min" else 100)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 100:
+                    errs.append(f"pedal {side} {end}: a percentage, 0 to 100.")
+    return errs
+
+
+def assign_pedal(core, pedal):
+    """Assign the loaded rig's expression pedal and read it back. Returns mismatches.
+    Assigning a parameter sets it to the pedal's position at once, so anything
+    the pedal controls has to be set after this."""
+    problems = []
+    if not pedal:
+        return problems
+    mode = pedal.get("mode", "Classic")
+    core.put(PEDALS["A"], {"PedalMode": list(PEDAL_MODES).index(mode)})
+    for side, path in PEDALS.items():
+        for i, e in enumerate(pedal.get(side, []), start=1):
+            params = [str(p) for p in core.call(path, "paramList", i - 1, e["block"])]
+            if e["param"] not in params:
+                problems.append(one_of(f"pedal {side} {e['block']}", e["param"], params))
+                continue
+            # Like a footswitch: the block first, which picks a default parameter.
+            core.put(path, {f"Module{i}": e["block"]})
+            hr.wait(lambda: core.get(path)[f"Module{i}"] == e["block"], f"assign pedal {side}")
+            lo, hi = e.get("min", 0) / 100, e.get("max", 100) / 100
+            core.put(path, {f"Param{i}": e["param"]})
+            core.put(path, {f"Min{i}": lo, f"Max{i}": hi})
+            v = core.get(path)
+            got = (v[f"Module{i}"], v[f"Param{i}"], v[f"Min{i}"], v[f"Max{i}"])
+            if got[:2] != (e["block"], e["param"]) or not (same(got[2], lo) and same(got[3], hi)):
+                problems.append(f"pedal {side}: asked for {e}, the Core has {got}")
+    if core.get(PEDALS["A"])["PedalMode"] != list(PEDAL_MODES).index(mode):
+        problems.append(f"pedal: couldn't set {mode} mode")
+    return problems
+
+
+def dump_pedal(core):
+    pedal = {}
+    mode = list(PEDAL_MODES)[core.get(PEDALS["A"])["PedalMode"]]
+    for side, path in PEDALS.items():
+        v = core.get(path)
+        entries = [{"block": v[f"Module{i}"], "param": v[f"Param{i}"],
+                    "min": round(v[f"Min{i}"] * 100), "max": round(v[f"Max{i}"] * 100)}
+                   for i in range(1, 5) if v[f"Module{i}"] != "Unassigned"]
+        if entries:
+            pedal[side] = entries
+    if pedal and mode != "Classic":
+        pedal = {"mode": mode, **pedal}
+    return pedal
+
+
 def check_file(core, block, param, path, ftype):
     if not isinstance(path, str):
         return [f"{block} {param}: expected a file path, got {path!r}"]
@@ -437,6 +574,9 @@ def build(core, rig):
         want = [None if b is None else b["block"] for b in rig["blocks"]]
         want += [None] * (hr.SLOTS - len(want))
         hr.wait(lambda: hr.chain(core, types) == want, "place the blocks")
+        routing = ROUTINGS.index(rig.get("routing", "Straight"))
+        core.put(hr.CHAIN, {"Routing": routing})
+        hr.wait(lambda: core.get(hr.CHAIN)["Routing"] == routing, "set the signal path")
 
         problems = []
         for b in rig["blocks"]:
@@ -462,6 +602,10 @@ def build(core, rig):
                 if core.get(hr.block_path(b["block"]))["On"] != b["on"]:
                     problems.append(f"{b['block']}: couldn't switch it {'on' if b['on'] else 'off'}")
         problems += assign_footswitches(core, rig.get("footswitches", {}))
+        problems += assign_pedal(core, rig.get("pedal", {}))
+        if rig.get("mix"):
+            names = mix_params(core)
+            problems += apply_settings(core, "Mix", {names[k]: v for k, v in rig["mix"].items()})
         if problems:
             fail("The Core didn't take every setting, so nothing was saved:\n  " + "\n  ".join(problems))
 
@@ -530,11 +674,31 @@ def dump(core, name):
                 print(f"Note: {block} has Double Mode on; only its first side is in the file.", file=sys.stderr)
                 entry["set"]["DoubleMode"] = False
             blocks.append(entry)
+        routing = core.get(hr.CHAIN)["Routing"]
+        mix = {}
+        if 0 < routing < len(ROUTINGS):
+            labels = {p: label for label, p in mix_params(core).items()}
+            mix = {labels[p]: c[hr.field(c)] for p, c in hr.params(hr.serialize(core, "Mix")).items()
+                   if p in labels}
+        elif routing:
+            print(f"Note: {name!r} uses a vocal or dual-input signal path; the file has it as Straight.",
+                  file=sys.stderr)
+        pedal = dump_pedal(core)
+        # A parameter the pedal controls is wherever the pedal last left it.
+        for e in pedal.get("A", []) + pedal.get("B", []):
+            if e["block"] == "Mix":
+                mix.pop("Crossfade" if e["param"] == "A <Crossfade> B" else e["param"], None)
         footswitches = dump_footswitches(core)
     finally:
         if start != name and start:
             hr.load(core, start)
-    rig = {"name": name, "blocks": blocks}
+    rig = {"name": name}
+    if 0 < routing < len(ROUTINGS):
+        rig["routing"] = ROUTINGS[routing]
+        rig["mix"] = mix
+    rig["blocks"] = blocks
+    if pedal:
+        rig["pedal"] = pedal
     if footswitches:
         rig["footswitches"] = footswitches
     return rig
@@ -545,6 +709,9 @@ def format_rig(rig):
     lines = ["{", f'  "name": {json.dumps(rig["name"], ensure_ascii=False)},']
     if rig.get("note"):
         lines.append(f'  "note": {json.dumps(rig["note"], ensure_ascii=False)},')
+    for key in ("routing", "mix", "pedal"):
+        if rig.get(key):
+            lines.append(f'  "{key}": {json.dumps(rig[key], ensure_ascii=False)},')
     lines.append('  "blocks": [')
     rows = []
     for b in rig["blocks"]:

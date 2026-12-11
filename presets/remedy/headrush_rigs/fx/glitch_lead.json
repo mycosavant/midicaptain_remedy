@@ -1,6 +1,6 @@
 {
   "name": "FX - Glitch Lead",
-  "note": "Slots 9-14 are momentary effects for the MIDI Captain's HR MOMENT page: STUTTER, FREEZE, CHOP (square tremolo), OCTAVE, CRUSH, REVERSE, each on only while its switch is held. The stutter and chop follow the tempo, so tap it. On a JCM800 lead: freeze a note and solo over it, or hit octave for a whammy-style jump. NAM capture: tone 98643 by AmalgamAudio on Tone3000.",
+  "note": "Slots 9-14 are momentary effects for the MIDI Captain's HR MOMENT page: STUTTER, BLOOM, CHOP (square tremolo), OCTAVE, CRUSH, REVERSE, each on only while its switch is held. FREEZE (the Hold in slot 5) is Core switch 9: it holds while you stand on it. The stutter and chop follow the tempo, so tap it. On a JCM800 lead: freeze a note and solo over it, or hit octave for a whammy-style jump. NAM capture: tone 98643 by AmalgamAudio on Tone3000.",
   "blocks": [
     {"block": "Gate", "on": true, "set": {
       "Threshold": -62
@@ -18,7 +18,12 @@
       "OutputMode": "Normalize",
       "Gate": false
     }},
-    null,
+    {"block": "Hold", "on": true, "set": {
+      "Attack": "200 ms",
+      "Release": "1.0 s",
+      "Mix": 50,
+      "Level": 0
+    }},
     {"block": "Multi Chorus", "on": false, "set": {
       "Rate": 0.6,
       "Depth": 25,
@@ -43,11 +48,12 @@
       "Sync": "BPM",
       "Mix": 100
     }},
-    {"block": "Hold", "on": false, "set": {
-      "Attack": "200 ms",
-      "Release": "1.0 s",
-      "Mix": 100,
-      "Level": 0
+    {"block": "Feedback", "on": false, "set": {
+      "Mode": "Octave",
+      "Attack": 600,
+      "Release": 2000,
+      "Mix": 60,
+      "Volume": 70
     }},
     {"block": "Tremolo", "on": false, "set": {
       "Sync": true,
@@ -79,6 +85,6 @@
     "6": {"block": "Gate", "label": "GATE", "color": "White"},
     "7": {"block": "Tremolo", "label": "CHOP", "color": "Orange"},
     "8": {"block": "Splicer", "label": "STUTTER", "color": "Pink", "mode": "momentary"},
-    "9": {"block": "Hold", "label": "FREEZE", "color": "Light Blue", "mode": "momentary"}
+    "9": {"block": "Hold", "label": "FREEZE", "color": "Light Blue", "mode": "momentary", "param": "Switch"}
   }
 }
